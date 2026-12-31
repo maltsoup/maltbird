@@ -115,12 +115,16 @@
 !scripts/microcord/README.md
 !scripts/maltcord/
 !scripts/maltcord/*
+!scripts/maltbird/
+!scripts/maltbird/*
 
 !web/
 !web/discord.json
 !web/tools/
 !web/tools/*.ts
 !web/tools/test-maltcord-plugins.mjs
+!web/maltbird/
+!web/maltbird/*
 !web/plugins/
 !web/plugins/frida-*.js
 !web/plugins/frida-gadget-*.so.gz

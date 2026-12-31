@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maltbird</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #111214; color: #e8e9ec; }
+  main { max-width: 720px; margin: 0 auto; padding: 48px 24px; line-height: 1.55; }
+  h1 { margin-top: 0; }
+  a.button { display: inline-block; margin: 12px 0; padding: 12px 18px; border-radius: 8px; background: #5865f2; color: white; text-decoration: none; font-weight: 600; }
+  code { background: #1e2025; padding: 2px 5px; border-radius: 4px; }
+  .note { color: #b5bac1; }
+</style>
+</head>
+<body>
+<main>
+<h1>Maltbird</h1>
+<p>Maltbird is a Sunbird fork for Discord Phoenix that ships plugins ported from MaltCord.</p>
+<p><a class="button" href="https://github.com/maltsoup/maltbird/releases/latest/download/maltbird-windows-x86_64.exe">Download for Windows x86-64</a></p>
+<h2>Windows install</h2>
+<ol>
+<li>Download <code>maltbird-windows-x86_64.exe</code> from the <a href="https://github.com/maltsoup/maltbird/releases/latest">latest release</a>.</li>
+<li>Run it once. It installs into <code>%LOCALAPPDATA%\Sunbird</code>, creates <strong>Maltbird</strong> shortcuts, and starts Discord Phoenix through the fork.</li>
+<li>Open <strong>Settings</strong> then <strong>Maltbird</strong> to enable plugins and change their settings.</li>
+</ol>
+<p class="note">The Windows executable is unsigned, so SmartScreen may ask you to confirm it. This preview currently publishes the Windows x86-64 build and all 39 ported MaltCord plugins. Upstream Rust/WASM plugins are not included in this preview catalog, and Linux, macOS, Android, and iOS builds are not published here yet.</p>
+<p><a href="https://github.com/maltsoup/maltbird">Source code</a></p>
+</main>
+</body>
+</html>

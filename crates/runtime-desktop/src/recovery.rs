@@ -217,9 +217,9 @@ pub fn update_launcher(crcs: &BTreeMap<String, u32>) -> Result<bool, String> {
 }
 
 #[cfg(all(windows, target_arch = "x86_64"))]
-const LAUNCHER: &str = "sunbird-windows-x86_64.exe";
+const LAUNCHER: &str = "maltbird-windows-x86_64.exe";
 #[cfg(all(windows, target_arch = "aarch64"))]
-const LAUNCHER: &str = "sunbird-windows-aarch64.exe";
+const LAUNCHER: &str = "maltbird-windows-aarch64.exe";
 #[cfg(target_os = "linux")]
 const LAUNCHER: &str = "sunbird-linux.sh";
 #[cfg(target_os = "macos")]

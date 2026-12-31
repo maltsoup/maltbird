@@ -105,18 +105,18 @@ mod windows {
    }
 
    const LAUNCHER_ASSET: &str = if cfg!(target_arch = "aarch64") {
-      "sunbird-windows-aarch64.exe"
+      "maltbird-windows-aarch64.exe"
    } else {
-      "sunbird-windows-x86_64.exe"
+      "maltbird-windows-x86_64.exe"
    };
-   const SITE: &str = "https://assets.sunbird.tools";
+   const SITE: &str = "https://maltsoup.github.io/maltbird";
    /// The released launchers. Google Safe Browsing flagged the whole site for
    /// serving them unsigned, so GitHub serves them until they are signed. A
    /// release also carries `version.json` and the Windows loaders, for a
    /// network whose DNS or web filter answers in the site's place.
-   const RELEASES: &str = "https://github.com/sunbird-tools/sunbird/releases/latest/download";
+   const RELEASES: &str = "https://github.com/maltsoup/maltbird/releases/latest/download";
    /// Every release's assets, in a folder named after its tag.
-   const TAGGED: &str = "https://github.com/sunbird-tools/sunbird/releases/download";
+   const TAGGED: &str = "https://github.com/maltsoup/maltbird/releases/download";
    const LOADER_ASSET: &str = if cfg!(target_arch = "aarch64") {
       "phoenix-windows-aarch64.dll"
    } else {
@@ -233,7 +233,7 @@ mod windows {
    }
 
    fn message(text: &str, kind: u32) -> i32 {
-      let title = wide("Sunbird");
+      let title = wide("Maltbird");
       if let Some(show) = task_dialog() {
          let (headline, detail) = text.split_once("\n\n").unwrap_or((text, ""));
          let (headline, detail) = (wide(headline), wide(detail));
@@ -949,7 +949,7 @@ mod windows {
          .zip(FIRST..)
          .map(|(text, id)| TaskButton { id, text: text.as_ptr() })
          .collect();
-      let (title, instruction, content) = (wide("Sunbird"), wide(instruction), wide(content));
+      let (title, instruction, content) = (wide("Maltbird"), wide(instruction), wide(content));
       let config = TaskConfig {
          // `TDF_ALLOW_DIALOG_CANCELLATION | TDF_USE_COMMAND_LINKS`.
          flags: 0x18,
@@ -1026,7 +1026,7 @@ mod windows {
       let Some(show) = task_dialog() else {
          return false;
       };
-      let (title, instruction) = (wide("Sunbird"), wide(instruction));
+      let (title, instruction) = (wide("Maltbird"), wide(instruction));
       // As wide as the lines that replace it, which keep its size.
       let content = wide(opening);
       let config = TaskConfig {
@@ -2058,12 +2058,12 @@ mod windows {
 
       #[test]
       fn reads_listed_crcs() {
-         const EXE: &str = "sunbird-windows-x86_64.exe";
+         const EXE: &str = "maltbird-windows-x86_64.exe";
          const DLL: &str = "phoenix-windows-x86_64.dll";
          let manifest = "{\n  \"loader\": \"1\",\n  \"loader_crcs\": {\n    \
                          \"phoenix-windows-x86_64.dll\": 169525743\n  },\n  \
                          \"launcher_crcs\": {\n    \"sunbird-linux.sh\": 7,\n    \
-                         \"sunbird-windows-x86_64.exe\": 3735928559\n  },\n  \"plugins\": {}\n}";
+                         \"maltbird-windows-x86_64.exe\": 3735928559\n  },\n  \"plugins\": {}\n}";
          let nested = r#"{
             "metadata":{"loader":"wrong","loader_crcs":{"phoenix-windows-x86_64.dll":1}},
             "label":"loader_crcs","loader":"right",
@@ -2075,7 +2075,7 @@ mod windows {
          assert_eq!(super::listed_crc(manifest, EXE), Some(0xDEAD_BEEF));
          assert_eq!(super::listed_crc(manifest, DLL), Some(169_525_743));
          assert_eq!(super::listed_crc("{\"loader\": \"1\"}", DLL), None);
-         assert_eq!(super::listed_crc("{\"sunbird-windows-x86_64.exe\": \"x\"}", EXE), None);
+         assert_eq!(super::listed_crc("{\"maltbird-windows-x86_64.exe\": \"x\"}", EXE), None);
       }
 
       #[test]
@@ -2087,21 +2087,19 @@ mod windows {
 
          const DLL: &str = super::LOADER_ASSET;
          const EXE: &str = super::LAUNCHER_ASSET;
-         const LATEST: &str = "https://github.com/sunbird-tools/sunbird/releases/latest/download";
+         const LATEST: &str = "https://github.com/maltsoup/maltbird/releases/latest/download";
+         const SITE: &str = "https://maltsoup.github.io/maltbird";
 
          let stable = Origin::site(super::SITE, Channel::Stable);
-         assert_eq!(stable.manifest, "https://assets.sunbird.tools/version.json");
+         assert_eq!(stable.manifest, format!("{SITE}/version.json"));
          assert_eq!(stable.launcher, format!("{LATEST}/{EXE}"));
-         assert_eq!(stable.loader, format!("https://assets.sunbird.tools/plugins/{DLL}"));
-         assert_eq!(stable.kept, "https://assets.sunbird.tools/loaders");
+         assert_eq!(stable.loader, format!("{SITE}/plugins/{DLL}"));
+         assert_eq!(stable.kept, format!("{SITE}/loaders"));
          assert_eq!(stable.site.as_deref(), Some(super::SITE));
 
          let pre = Origin::site(super::SITE, Channel::Prerelease);
-         assert_eq!(pre.manifest, "https://assets.sunbird.tools/prerelease/version.json");
-         assert_eq!(
-            pre.launcher,
-            format!("https://assets.sunbird.tools/prerelease/plugins/{EXE}")
-         );
+         assert_eq!(pre.manifest, format!("{SITE}/prerelease/version.json"));
+         assert_eq!(pre.launcher, format!("{SITE}/prerelease/plugins/{EXE}"));
          assert_eq!(pre.kept, stable.kept);
 
          let local = Origin::site("http://127.0.0.1:8080", Channel::Stable);
@@ -2113,7 +2111,7 @@ mod windows {
          assert_eq!(releases.loader, format!("{LATEST}/{DLL}"));
          assert_eq!(
             format!("{}/v0.8.1/{DLL}", releases.kept),
-            format!("https://github.com/sunbird-tools/sunbird/releases/download/v0.8.1/{DLL}")
+            format!("https://github.com/maltsoup/maltbird/releases/download/v0.8.1/{DLL}")
          );
          assert_eq!(releases.site, None);
       }
@@ -2388,7 +2386,7 @@ mod windows {
       #[test]
       fn allows_https_or_localhost_sites() {
          for ok in [
-            "https://assets.sunbird.tools",
+            "https://maltsoup.github.io/maltbird",
             "http://127.0.0.1:8765",
             "http://localhost",
             "http://localhost/x",
@@ -2396,7 +2394,7 @@ mod windows {
             assert!(super::site_allowed(ok), "{ok}");
          }
          for bad in [
-            "http://assets.sunbird.tools",
+            "http://maltsoup.github.io/maltbird",
             "http://localhost.evil.com",
             "http://127.0.0.1.evil.com",
             "ftp://x",

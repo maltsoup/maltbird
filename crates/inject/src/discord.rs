@@ -30,10 +30,17 @@ pub fn is_client(app: &Path, path: &Path) -> bool {
             .and_then(|exe| exe.file_name().map(|exe| exe.eq_ignore_ascii_case(name)))
             .unwrap_or(false)
    });
-   named
-      && path
+   // A Stable, PTB or Canary shortcut can point at the updater's stub beside
+   // the versioned build folder instead of the build's own executable.
+   let direct = path
+      .parent()
+      .is_some_and(|dir| dir.as_os_str().eq_ignore_ascii_case(app.as_os_str()));
+   let channel_stub = crate::channel::root(app).is_some_and(|root| {
+      path
          .parent()
-         .is_some_and(|dir| dir.as_os_str().eq_ignore_ascii_case(app.as_os_str()))
+         .is_some_and(|dir| dir.as_os_str().eq_ignore_ascii_case(root.as_os_str()))
+   });
+   named && (direct || channel_stub)
 }
 
 /// Directory name for a developer-picked manifest build that bypasses the

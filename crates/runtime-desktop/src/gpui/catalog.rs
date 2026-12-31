@@ -181,7 +181,7 @@ fn official_items(b: &Builder, root: RawDiv) -> (RawDiv, Vec<Listed>) {
             message,
             b.text_block(
                "Fetching catalog...",
-               "Loading official plugins from assets.sunbird.tools.",
+               "Loading Maltbird plugins from maltsoup.github.io/maltbird.",
             ),
          );
          (b.push_div(root, message), Vec::new())

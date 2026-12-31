@@ -1,5 +1,5 @@
-//! Releases from the official plugins repository. The site archive
-//! remains the fallback for older loaders and offline registries.
+//! Plugin release metadata. Maltbird disables the upstream registry and
+//! serves its own plugin catalog through the site.
 
 use std::collections::{
    BTreeMap,
@@ -7,22 +7,20 @@ use std::collections::{
 };
 
 use semver::Version;
+#[cfg(test)]
 use serde::Deserialize;
 
+use crate::update::Listed;
+#[cfg(test)]
 use crate::{
    repos::Download,
-   update::{
-      Format,
-      Listed,
-      VERSION,
-   },
+   update::Format,
 };
 
-const ORIGINS: [&str; 2] = [
-   "https://plugins.sunbird.tools",
-   "https://sunbird-tools.github.io/plugins",
-];
+#[cfg(test)]
+const ORIGIN: &str = "https://maltsoup.github.io/maltbird";
 
+#[cfg(test)]
 #[derive(Deserialize)]
 struct Index {
    schema:  u32,
@@ -31,6 +29,7 @@ struct Index {
    plugins: Vec<Entry>,
 }
 
+#[cfg(test)]
 #[derive(Deserialize)]
 struct Entry {
    #[serde(flatten)]
@@ -60,6 +59,7 @@ pub struct Releases {
    pub names:       BTreeSet<String>,
 }
 
+#[cfg(test)]
 fn parse(bytes: &[u8], origin: &str, loader: &str) -> Option<Releases> {
    if bytes.len() > 1 << 20 {
       return None;
@@ -121,14 +121,7 @@ fn parse(bytes: &[u8], origin: &str, loader: &str) -> Option<Releases> {
 }
 
 pub fn fetch() -> Releases {
-   for origin in ORIGINS {
-      if let Ok(bytes) = crate::fetch::get(&format!("{origin}/index.json"))
-         && let Some(list) = parse(&bytes, origin, VERSION)
-      {
-         return list;
-      }
-   }
-   log::info!("official plugin registry unavailable, using site catalog");
+   // Fork catalogs are served by the site in update::Site; do not call upstream's registry.
    Releases::default()
 }
 
@@ -150,20 +143,20 @@ mod tests {
          data("1.9.0")
       );
       let loader = "2026.12.06.2239-ad03d8db";
-      let releases = parse(valid.as_bytes(), ORIGINS[0], loader).expect("valid index");
+      let releases = parse(valid.as_bytes(), ORIGIN, loader).expect("valid index");
       assert_eq!(releases.available["test"].version, Version::new(1, 10, 0));
       assert_eq!(
          releases.available["test"].item.version.as_deref(),
          Some("1.10.0")
       );
       let prerelease = valid.replace("1.9.0", "1.10.0-rc.1");
-      let selected = parse(prerelease.as_bytes(), ORIGINS[0], loader).expect("prerelease");
+      let selected = parse(prerelease.as_bytes(), ORIGIN, loader).expect("prerelease");
       assert_eq!(selected.available["test"].version, Version::new(1, 10, 0));
       let rebuild = valid.replace("1.9.0", "1.10.0+build.2");
-      let selected = parse(rebuild.as_bytes(), ORIGINS[0], loader).expect("build metadata");
+      let selected = parse(rebuild.as_bytes(), ORIGIN, loader).expect("build metadata");
       assert_eq!(selected.available["test"].version, Version::new(1, 10, 0));
       for old in ["0", "2026.12.06.2238-before"] {
-         let blocked = parse(valid.as_bytes(), ORIGINS[0], old).expect("older loader");
+         let blocked = parse(valid.as_bytes(), ORIGIN, old).expect("older loader");
          assert!(blocked.available.is_empty());
          assert!(blocked.names.contains("test"));
       }
@@ -172,12 +165,12 @@ mod tests {
          r#""version":"1.10.0","min-sunbird":"2026.12.07.0000""#,
          1,
       );
-      let compatible = parse(stricter.as_bytes(), ORIGINS[0], loader).expect("release history");
+      let compatible = parse(stricter.as_bytes(), ORIGIN, loader).expect("release history");
       assert_eq!(compatible.available["test"].version, Version::new(1, 9, 0));
       assert!(
          parse(
             valid.replace("1.10.0", "../bad").as_bytes(),
-            ORIGINS[0],
+            ORIGIN,
             loader
          )
          .is_none()
@@ -185,11 +178,11 @@ mod tests {
       assert!(
          parse(
             valid.replace(&"a".repeat(64), "invalid").as_bytes(),
-            ORIGINS[0],
+            ORIGIN,
             loader
          )
          .is_none()
       );
-      assert!(parse(br#"{"schema":1,"plugins":[]}"#, ORIGINS[0], loader).is_none());
+      assert!(parse(br#"{"schema":1,"plugins":[]}"#, ORIGIN, loader).is_none());
    }
 }

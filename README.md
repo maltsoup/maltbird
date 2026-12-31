@@ -17,8 +17,9 @@ Maltbird keeps Sunbird's client modification and plugin platform for Discord Pho
 
 **Fork status**
 
-- This fork does not publish its own installers or site yet. Build it from source with the commands below, or install the ported plugin files into an existing Sunbird install from a file or an HTTPS link.
-- Technical names stay `sunbird`: the loader, `sunbird:plugin` interface, `sunbird-sdk`, config folders, environment variables, plugin catalog and update channel are upstream's, so the fork tracks Sunbird and every upstream plugin keeps working. Only visible branding was changed where it is safe to do so: the desktop settings category reads **Maltbird Settings**, the settings page reads **Maltbird**, and this README describes the fork. Builds that fall back to relabeling Discord's Phoenix page still show Sunbird there.
+- Windows x86-64 preview builds are published on the [Maltbird releases page](https://github.com/maltsoup/maltbird/releases/latest) and the fork's site at [maltsoup.github.io/maltbird](https://maltsoup.github.io/maltbird/). Download `maltbird-windows-x86_64.exe` from the latest release and run it once.
+- The release site serves all 39 ported MaltCord TypeScript plugins. `fake-indicators` is an empty placeholder port, published like the others. Upstream Sunbird's Rust/WASM plugins are not rebuilt into this preview site catalog yet. Linux, macOS, Android and iOS binaries, and arm64 Windows binaries, are not published yet.
+- Technical names stay `sunbird`: the loader, `sunbird:plugin` interface, `sunbird-sdk`, `%LOCALAPPDATA%\Sunbird` install folder, config folders and environment variables are upstream's, so the fork stays close to upstream. Visible branding and endpoints use Maltbird: the shortcuts read **Maltbird** and **Maltbird (access gate only)**, the desktop settings category reads **Maltbird Settings**, updates and the plugin catalog come from the fork's site and releases, and the upstream plugin registry is not called. Builds that fall back to relabeling Discord's Phoenix page still show Sunbird there.
 - Upstream Sunbird is at [sunbird-tools/sunbird](https://github.com/sunbird-tools/sunbird) and [sunbird.tools](https://sunbird.tools/). The sections below are upstream's documentation; where they point at sunbird.tools or upstream releases, they install upstream Sunbird, not this fork.
 
 ## MaltCord plugins
@@ -67,13 +68,22 @@ Maltbird keeps Sunbird's client modification and plugin platform for Discord Pho
 
 They are TypeScript plugins under `plugins/<name>/src/index.ts` with metadata in `manifest.ts`. `web/tools/bundle-plugins.ts` bundles them into single-file `web/plugins/<name>.js` QuickJS bundles and lists them in the same `index.json` and `version.json` as the Rust/WASM plugins, so the site catalog, updates and the desktop dev loop treat them like any other plugin. Porting notes and license provenance are in [`docs/maltcord/PROVENANCE.md`](docs/maltcord/PROVENANCE.md).
 
-## Run this fork
+## Install this fork
 
-There are no prebuilt Maltbird binaries. To try it:
+The Windows x86-64 preview is installed from the [latest release](https://github.com/maltsoup/maltbird/releases/latest):
 
+1. Download `maltbird-windows-x86_64.exe` and run it once.
+2. It installs itself to `%LOCALAPPDATA%\Sunbird` (the upstream-compatible internal path), creates **Maltbird** and **Maltbird (access gate only)** shortcuts, fetches the fork's loader and `version.json` from [the Maltbird site](https://maltsoup.github.io/maltbird/), and starts Discord Phoenix through the fork.
+3. Open Discord and go to **Settings → Maltbird → Plugins**. The plugin catalog loads from the fork site. The fork does not call the upstream plugin registry.
+
+The Windows executable is unsigned, so SmartScreen may ask you to confirm it. This preview publishes all 39 ported MaltCord plugins; `fake-indicators` is an empty placeholder port. Upstream's Rust/WASM plugins, and Linux, macOS, Android, iOS and Windows arm64 builds are not in this release yet.
+
+For development:
+
+- **Build the Windows release inputs:** `cargo build --release -p phoenix-loader -p phoenix-inject`, then `node scripts/maltbird/build-site.mjs --out <dir>` (set `ESBUILD` to `esbuild`'s path if it is not on `PATH`). The script writes `site/` for GitHub Pages and `release/` with the installer, loader, `version.json` and `site.tar.gz`.
 - **Desktop dev loop (Windows):** install the toolchain from [Building from source](#building-from-source), put `esbuild` on `PATH`, then run `.\scripts\dev.ps1 -Desktop`. It builds the loader, bundles the plugins and starts Discord through the dev injector.
-- **Rebuild just the plugins:** `node web/tools/bundle-plugins.ts` (set `ESBUILD` to `esbuild`'s path if it is not on `PATH`). The MaltCord plugins also bundle alone in a few seconds: `node web/tools/bundle-plugins.ts --out <dir> bookmarks personify steam-status-sync` (add any other plugin names from the table above).
-- **Use the plugins in an existing Sunbird install:** open Settings → Sunbird → Plugins (Settings → Maltbird → Plugins in a fork build), press **+ File** and pick a bundled `.js` file, or host it over HTTPS and use **+ URL**. On a phone, paste the HTTPS link into the install field on the plugins page.
+- **Rebuild just the plugins:** `node web/tools/bundle-plugins.ts --out <dir> bookmarks personify steam-status-sync` (add any other listed plugin names from the table above). Without `--out`, it also builds the upstream Rust/WASM plugins and needs the pinned nightly toolchain and `wasm-opt`.
+- **Use the plugins in an existing Sunbird install:** open Settings → Sunbird → Plugins, press **+ File** and pick a bundled `.js` file, or host it over HTTPS and use **+ URL**.
 - **Check the ports without Discord:** the bundled plugins run in Node with a mocked `phoenix` object; see [`docs/maltcord/PROVENANCE.md`](docs/maltcord/PROVENANCE.md) for what was exercised.
 
 ## Upstream Sunbird
