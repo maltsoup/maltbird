@@ -2,13 +2,16 @@
 // crates/runtime/phoenix.d.ts: bookmarks, message-reminders, word-count, the text commands,
 // wiki-lookup, define, and the outgoing message hooks.
 // usage: node web/tools/test-maltcord-plugins.mjs [bundles dir, default web/plugins]
-// bundle first: node web/tools/bundle-plugins.ts --out <dir> bookmarks message-reminders word-count bold-text clap-text small-caps vaporwave-text space-out starify leet-text annoiler vibe-check poll-maker ship-calc freaky wiki-lookup define auto-vaporwave embedded-urls grammar write-upper-case polish-wording grammar-fix chatgpt clan-switcher
+// bundle first: node web/tools/bundle-plugins.ts --out <dir> bookmarks message-reminders word-count bold-text clap-text small-caps vaporwave-text space-out starify leet-text annoiler vibe-check poll-maker ship-calc freaky wiki-lookup define auto-vaporwave embedded-urls grammar write-upper-case polish-wording grammar-fix chatgpt clan-switcher google-that embed-builder fake-indicators wakatime safe-numbers nyaaa abreviation chinese-whispers opsec
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const DIR = (process.argv[2] ?? "web/plugins").replace(/[\\/]+$/, "");
 const tick = () => new Promise(r => setImmediate(r));
+const flush = async (n = 6) => {
+  for (let i = 0; i < n; i++) await tick();
+};
 const plain = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 
 function makeStorage(seed = {}) {
@@ -38,6 +41,9 @@ function load(name, opts = {}) {
   const fetches = [];
   const discordRequests = [];
   const sendHooks = [];
+  const requestHooks = [];
+  const headerButtons = [];
+  const shortcuts = [];
   const settingsSchemas = {};
   let settingsTarget = null;
   let chooseAnswers = [...(opts.choose ?? [])];
@@ -71,8 +77,8 @@ function load(name, opts = {}) {
     storage: { get: store.get, set: store.set },
     here: () => opts.here ?? { channelId: null, guildId: null, userId: "me" },
     log: {
-      debug() {},
-      info() {},
+      debug: (...a) => logs.push(["debug", a.join(" ")]),
+      info: (...a) => logs.push(["info", a.join(" ")]),
       warn: (...a) => logs.push(["warn", a.join(" ")]),
       error: (...a) => logs.push(["error", a.join(" ")]),
     },
@@ -89,6 +95,25 @@ function load(name, opts = {}) {
       addMessageAccessory: a => {
         accessories.push(a);
         return () => {};
+      },
+      addHeaderButton: options => {
+        const entry = { ...options, updates: [], removed: false };
+        const remover = () => {
+          entry.removed = true;
+        };
+        remover.update = patch => {
+          Object.assign(entry, patch);
+          entry.updates.push(patch);
+        };
+        headerButtons.push(entry);
+        return remover;
+      },
+      addShortcut: options => {
+        const entry = { ...options, removed: false };
+        shortcuts.push(entry);
+        return () => {
+          entry.removed = true;
+        };
       },
       toast: t => toasts.push(t),
       notify: n => notes.push(n),
@@ -129,6 +154,13 @@ function load(name, opts = {}) {
         discordRequests.push({ method: "put", path, body, init });
         if (!opts.discordPut) return { ok: true, status: 200, json: () => ({}) };
         return opts.discordPut(path, body, init);
+      },
+      onRequest: (filter, handler) => {
+        const entry = { filter, handler, removed: false };
+        requestHooks.push(entry);
+        return () => {
+          entry.removed = true;
+        };
       },
     },
   };
@@ -175,6 +207,9 @@ function load(name, opts = {}) {
     fetches,
     discordRequests,
     sendHooks,
+    requestHooks,
+    headerButtons,
+    shortcuts,
     settings: settingsTarget ?? {},
     settingsSchemas,
     setRandom,
@@ -202,6 +237,46 @@ function load(name, opts = {}) {
         if (typeof out === "string") current = out;
       }
       return cancelled ? false : current;
+    },
+    request: async (method, path, body) => {
+      let wireBody = body === undefined ? "" : typeof body === "string" ? body : JSON.stringify(body);
+      const makeReq = () => ({
+        method,
+        path,
+        body: wireBody,
+        json: () => {
+          try {
+            return JSON.parse(wireBody);
+          } catch {
+            return null;
+          }
+        },
+      });
+      const barePath = path.split("?")[0];
+      for (const entry of requestHooks) {
+        if (entry.removed) continue;
+        const filter = entry.filter ?? {};
+        if (filter.method && filter.method.toLowerCase() !== method.toLowerCase()) continue;
+        if (filter.pathPrefix && !barePath.startsWith(filter.pathPrefix)) continue;
+        if (filter.pathSuffix && !barePath.endsWith(filter.pathSuffix)) continue;
+        if (filter.pathIncludes && !barePath.includes(filter.pathIncludes)) continue;
+        const out = await entry.handler(makeReq());
+        if (out === false) return { dropped: true, wireBody, json: () => null };
+        if (out && out.response !== undefined) return { response: out.response, wireBody, json: () => null };
+        if (out && out.body !== undefined) {
+          wireBody = typeof out.body === "string" ? out.body : JSON.stringify(out.body);
+        }
+      }
+      return {
+        wireBody,
+        json: () => {
+          try {
+            return JSON.parse(wireBody);
+          } catch {
+            return null;
+          }
+        },
+      };
     },
     setAnswers: a => {
       chooseAnswers = [...a];
@@ -1072,6 +1147,587 @@ function message(over = {}) {
   assert.deepEqual(zero.sleeps, [5000]);
   zero.unloads.forEach(fn => fn());
   console.log("ok clan-switcher");
+}
+
+// ---------- google-that ----------
+{
+  const p = load("google-that");
+  assert.deepEqual(p.banner, [
+    "// @description Adds a command to send an internet search link",
+    "// @version 1.0.0",
+    "// @author Samwich, KrystalSkull (Equicord)",
+  ]);
+  assert.equal(p.settingsSchemas.defaultEngine.type, "select");
+  assert.equal(p.settingsSchemas.defaultEngine.default, "Google");
+  assert.equal(p.settingsSchemas.defaultEngine.options.length, 10);
+  assert.equal(p.settingsSchemas.hyperlink.default, false);
+  assert.equal(p.settingsSchemas.embed.default, true);
+
+  let out = await p.run("googlethat", "", { input: "cats & dogs" });
+  assert.equal(out.result, "https://www.google.com/search?q=cats%20%26%20dogs");
+  assert.equal(out.replies.length, 0);
+
+  const bing = load("google-that", { settings: { defaultEngine: "DuckDuckGo" } });
+  out = await bing.run("googlethat", "", { input: "hello world" });
+  assert.equal(out.result, "https://duckduckgo.com/?q=hello%20world");
+
+  const custom = load("google-that", {
+    settings: { defaultEngine: "Bing", customEngineURL: "https://search.example/?q=" },
+  });
+  out = await custom.run("googlethat", "", { input: "a b" });
+  assert.equal(out.result, "https://search.example/?q=a%20b");
+
+  const link = load("google-that", { settings: { hyperlink: true, embed: true } });
+  out = await link.run("googlethat", "", { input: "rust" });
+  assert.equal(out.result, "[rust](https://www.google.com/search?q=rust)");
+
+  const bare = load("google-that", { settings: { hyperlink: true, embed: false } });
+  out = await bare.run("googlethat", "", { input: "rust" });
+  assert.equal(out.result, "[rust](<https://www.google.com/search?q=rust>)");
+
+  const noEmbed = load("google-that", { settings: { hyperlink: false, embed: false } });
+  out = await noEmbed.run("googlethat", "", { input: "rust" });
+  assert.equal(out.result, "<https://www.google.com/search?q=rust>");
+
+  out = await p.run("googlethat", "hello world", {});
+  assert.equal(out.result, "https://www.google.com/search?q=hello%20world");
+
+  const unknown = load("google-that", { settings: { defaultEngine: "Startpage" } });
+  out = await unknown.run("googlethat", "", { input: "x" });
+  assert.equal(out.result, "https://www.google.com/search?q=x");
+  console.log("ok google-that");
+}
+
+// ---------- embed-builder ----------
+{
+  const now = Date.UTC(2026, 0, 2, 3, 4, 5);
+  const p = load("embed-builder", { clock: { now } });
+  assert.ok(p.banner.includes("// @enabled false"));
+  assert.ok(!p.banner.some(l => l.startsWith("// @permissions")));
+  assert.equal(p.settingsSchemas.defaultColor.type, "color");
+  assert.equal(p.settingsSchemas.defaultColor.default, "#5865F2");
+  assert.equal(p.settingsSchemas.autoCopy.default, true);
+  assert.equal(p.commands.size, 2);
+
+  let out = await p.run("embedbuild", "", { title: "Hi", description: "Desc" });
+  assert.equal(out.result, undefined);
+  const embedbuild = out.replies.at(-1);
+  assert.ok(embedbuild.endsWith("\n```\n\u2705 Copied to clipboard! Paste into https://discohook.org/"));
+  const embedJson = embedbuild.slice("```json\n".length, embedbuild.indexOf("\n```\n"));
+  assert.equal(p.copies.at(-1), embedJson);
+  assert.deepEqual(JSON.parse(embedJson), {
+    embeds: [
+      {
+        title: "Hi",
+        description: "Desc",
+        color: 0x5865f2,
+        timestamp: "2026-01-02T03:04:05.000Z",
+      },
+    ],
+  });
+
+  out = await p.run("embedbuild", "", {
+    title: "Full",
+    description: "D",
+    color: "#FF0000",
+    image: "https://img.example/a.png",
+    thumbnail: "https://img.example/t.png",
+    footer: "foot",
+  });
+  const fullJson = out.replies.at(-1).slice("```json\n".length, out.replies.at(-1).indexOf("\n```\n"));
+  assert.deepEqual(JSON.parse(fullJson), {
+    embeds: [
+      {
+        title: "Full",
+        description: "D",
+        color: 16711680,
+        timestamp: "2026-01-02T03:04:05.000Z",
+        image: { url: "https://img.example/a.png" },
+        thumbnail: { url: "https://img.example/t.png" },
+        footer: { text: "foot" },
+      },
+    ],
+  });
+
+  out = await p.run("embedfield", "", { title: "T", fields: "Name1:Value1|Name2:Value2|Bad" });
+  const fieldJson = out.replies.at(-1).slice("```json\n".length, out.replies.at(-1).indexOf("\n```\n"));
+  assert.deepEqual(JSON.parse(fieldJson), {
+    embeds: [
+      {
+        title: "T",
+        fields: [
+          { name: "Name1", value: "Value1", inline: false },
+          { name: "Name2", value: "Value2", inline: false },
+          { name: "Bad", value: "Value", inline: false },
+        ],
+        color: 0x5865f2,
+        timestamp: "2026-01-02T03:04:05.000Z",
+      },
+    ],
+  });
+
+  const quiet = load("embed-builder", {
+    clock: { now },
+    settings: { autoCopy: false, defaultColor: "#00FF00" },
+  });
+  out = await quiet.run("embedbuild", "", { title: "No copy", description: "D" });
+  assert.equal(quiet.copies.length, 0);
+  assert.ok(out.replies.at(-1).endsWith("\n```\nCopy this JSON and paste into https://discohook.org/"));
+  const quietJson = out.replies.at(-1).slice("```json\n".length, out.replies.at(-1).indexOf("\n```\n"));
+  assert.equal(JSON.parse(quietJson).embeds[0].color, 65280);
+  console.log("ok embed-builder");
+}
+
+// ---------- fake-indicators ----------
+{
+  const p = load("fake-indicators");
+  assert.equal(p.banner.length, 3);
+  assert.equal(p.commands.size, 0);
+  assert.equal(p.sendHooks.length, 0);
+  assert.equal(p.requestHooks.length, 0);
+  assert.equal(p.headerButtons.length, 0);
+  assert.equal(p.shortcuts.length, 0);
+  assert.deepEqual(Object.keys(p.settingsSchemas), []);
+  assert.equal(p.unloads.length, 0);
+  assert.equal(p.send("hello"), "hello");
+  console.log("ok fake-indicators");
+}
+
+// ---------- wakatime ----------
+{
+  const key = "waka_test_key";
+  const auth = "Basic " + Buffer.from(key + ":").toString("base64");
+  const now = 1700000000000;
+  const p = load("wakatime", {
+    clock: { now },
+    settings: {
+      sendHeartbeats: true,
+      apiKey: key,
+      debug: true,
+      machineName: "Rig",
+      projectName: "Proj",
+    },
+    fetch: async () => ({ ok: true, status: 200 }),
+  });
+  assert.ok(p.banner.includes("// @enabled false"));
+  assert.ok(p.banner.includes("// @permissions http"));
+  assert.equal(p.settingsSchemas.apiKey.type, "secret");
+  assert.equal(p.settingsSchemas.apiKey.default, "");
+  assert.deepEqual(p.sleeps, [120000]);
+  assert.equal(p.fetches.length, 0);
+
+  p.resolveSleep();
+  await flush();
+  assert.equal(p.fetches.length, 1);
+  assert.equal(p.fetches[0].url, "https://api.wakatime.com/api/v1/users/current/heartbeats");
+  const init = plain(p.fetches[0].init);
+  assert.equal(init.method, "POST");
+  assert.deepEqual(init.headers, {
+    Authorization: auth,
+    "Content-Type": "application/json",
+    "X-Machine-Name": "Rig",
+  });
+  assert.deepEqual(JSON.parse(init.body), {
+    time: 1700000000,
+    entity: "Discord",
+    type: "app",
+    project: "Proj",
+    plugin: "testcord/discord-wakatime",
+  });
+  assert.ok(p.logs.some(l => l[0] === "info" && l[1].includes("heartbeat sent")));
+  assert.deepEqual(p.sleeps, [120000, 120000]);
+
+  p.resolveSleep();
+  await flush();
+  assert.equal(p.fetches.length, 2);
+
+  // Unloading stops the loop and its pending sleep produces no further heartbeat.
+  p.unloads.forEach(fn => fn());
+  p.resolveSleep();
+  await flush();
+  assert.equal(p.fetches.length, 2);
+
+  const emptyKey = load("wakatime", {
+    settings: { sendHeartbeats: true, apiKey: "" },
+    fetch: async () => ({ ok: true, status: 200 }),
+  });
+  emptyKey.resolveSleep();
+  await flush();
+  assert.equal(emptyKey.fetches.length, 0);
+  emptyKey.unloads.forEach(fn => fn());
+
+  const disabled = load("wakatime", {
+    settings: { sendHeartbeats: false, apiKey: key },
+    fetch: async () => ({ ok: true, status: 200 }),
+  });
+  disabled.resolveSleep();
+  await flush();
+  assert.equal(disabled.fetches.length, 0);
+  disabled.unloads.forEach(fn => fn());
+
+  const badKey = load("wakatime", {
+    settings: { sendHeartbeats: true, apiKey: "nope" },
+    fetch: async () => ({ ok: true, status: 200 }),
+  });
+  badKey.resolveSleep();
+  await flush();
+  assert.equal(badKey.fetches.length, 0);
+  assert.ok(badKey.logs.some(l => l[0] === "warn" && l[1].includes("invalid API key")));
+  badKey.unloads.forEach(fn => fn());
+
+  const badName = load("wakatime", {
+    settings: { sendHeartbeats: true, apiKey: key, machineName: "bad\nname" },
+    fetch: async () => ({ ok: true, status: 200 }),
+  });
+  badName.resolveSleep();
+  await flush();
+  assert.equal(badName.fetches.length, 0);
+  assert.ok(badName.logs.some(l => l[0] === "warn" && l[1].includes("at most 200 characters")));
+  badName.unloads.forEach(fn => fn());
+
+  const failing = load("wakatime", {
+    settings: { sendHeartbeats: true, apiKey: key },
+    fetch: async () => ({ ok: false, status: 503 }),
+  });
+  failing.resolveSleep();
+  await flush();
+  assert.ok(failing.logs.some(l => l[0] === "warn" && l[1].includes("WakaTime returned HTTP 503")));
+  failing.unloads.forEach(fn => fn());
+
+  const throwing = load("wakatime", {
+    settings: { sendHeartbeats: true, apiKey: key },
+    fetch: async () => {
+      throw new Error("offline");
+    },
+  });
+  throwing.resolveSleep();
+  await flush();
+  assert.ok(throwing.logs.some(l => l[0] === "warn" && l[1].includes("heartbeat failed: offline")));
+  throwing.unloads.forEach(fn => fn());
+  console.log("ok wakatime");
+}
+
+// ---------- safe-numbers ----------
+{
+  const digit = d => String.fromCodePoint(0x1d7f6 + Number(d));
+  const safe = s => s.replace(/\d/g, digit);
+  const p = load("safe-numbers");
+  assert.equal(p.banner.at(-1), "// @permissions messages discord-write");
+  assert.equal(p.headerButtons.length, 1);
+  assert.equal(p.headerButtons[0].icon, "res://ic_mana_panel_open");
+  assert.equal(p.headerButtons[0].label, "SafeNumbers: ON");
+  assert.equal(p.sendHooks.length, 1);
+  assert.equal(p.requestHooks.length, 1);
+  assert.equal(p.requestHooks[0].filter.method, "PATCH");
+
+  assert.equal(p.send("call 555-1234"), "call " + safe("555-1234"));
+  assert.equal(
+    p.send("see https://example.com/3 and <@123> 4"),
+    "see https://example.com/3 and <@123> " + digit("4")
+  );
+  assert.equal(p.send("plain"), "plain");
+
+  let res = await p.request("PATCH", "/channels/111/messages/222", { content: "hi 42", flags: 0 });
+  assert.deepEqual(res.json(), { content: "hi " + safe("42"), flags: 0 });
+
+  res = await p.request("PATCH", "/channels/111/messages/222?x=1", { content: "7" });
+  assert.deepEqual(res.json(), { content: digit("7") });
+
+  res = await p.request("PATCH", "/channels/111/messages/222/extra", { content: "9" });
+  assert.deepEqual(res.json(), { content: "9" });
+
+  res = await p.request("POST", "/channels/111/messages", { content: "9" });
+  assert.deepEqual(res.json(), { content: "9" });
+
+  res = await p.request("PATCH", "/channels/111/messages/222", { content: "9", flags: 0, embeds: [] });
+  assert.equal(res.json().flags, 0);
+  assert.deepEqual(res.json().embeds, []);
+  assert.equal(p.headerButtons[0].label, "SafeNumbers: ON");
+
+  p.headerButtons[0].onPress();
+  assert.equal(p.settings.isActive, false);
+  assert.equal(p.headerButtons[0].label, "SafeNumbers: OFF");
+  assert.equal(p.send("123"), "123");
+  res = await p.request("PATCH", "/channels/111/messages/222", { content: "123" });
+  assert.equal(res.json().content, "123");
+
+  p.headerButtons[0].onPress();
+  assert.equal(p.settings.isActive, true);
+  assert.equal(p.headerButtons[0].label, "SafeNumbers: ON");
+  assert.equal(p.send("1"), digit("1"));
+
+  p.unloads.forEach(fn => fn());
+  assert.equal(p.sendHooks.length, 0);
+  assert.equal(p.requestHooks[0].removed, true);
+  assert.equal(p.headerButtons[0].removed, true);
+  assert.equal(p.send("5"), "5");
+  console.log("ok safe-numbers");
+}
+
+// ---------- nyaaa ----------
+{
+  const base = { faces: false, tildes: true, stutter: false, edits: true };
+  const p = load("nyaaa", { random: 0, settings: base });
+  assert.equal(p.banner.at(-1), "// @permissions messages discord-write");
+  assert.equal(p.headerButtons.length, 1);
+  assert.equal(p.headerButtons[0].label, "Nyaaa mode: On");
+
+  let out = await p.run("nyaaa", "", { message: "hello you" });
+  assert.equal(out.result, "hewwo nyu~");
+  out = await p.run("nyaaa", "", { message: "   " });
+  assert.equal(out.result, "   ");
+
+  assert.equal(p.send("hello you"), "hewwo nyu~");
+  assert.equal(p.send("\\hello you"), "hello you");
+  assert.equal(p.send("/nyaaa hello"), "/nyaaa hello");
+  assert.equal(p.send("!atwas"), "atwas-chan~");
+  assert.equal(p.send("!name Bob"), "Bob-chan~");
+  assert.equal(p.send("Check https://example.com/hello :cat: `hello`"), "Check https://example.com/hello :cat: `hello`~");
+
+  let res = await p.request("PATCH", "/channels/1/messages/2", { content: "hello you" });
+  assert.equal(res.json().content, "hewwo nyu~");
+  res = await p.request("PATCH", "/channels/1/messages/2/extra", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  res = await p.request("POST", "/channels/1/messages", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+
+  p.headerButtons[0].onPress();
+  assert.equal(p.settings.nyaaMode, false);
+  assert.equal(p.headerButtons[0].label, "Nyaaa mode: Off");
+  assert.equal(p.send("hello"), "hello");
+  res = await p.request("PATCH", "/channels/1/messages/2", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  assert.equal(p.send("!atwas"), "atwas-chan~");
+  p.headerButtons[0].onPress();
+  assert.equal(p.settings.nyaaMode, true);
+  assert.equal(p.headerButtons[0].label, "Nyaaa mode: On");
+
+  const noEdits = load("nyaaa", { random: 0, settings: { ...base, edits: false } });
+  assert.equal(noEdits.send("hello"), "hewwo~");
+  res = await noEdits.request("PATCH", "/channels/1/messages/2", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  noEdits.unloads.forEach(fn => fn());
+
+  const faces = load("nyaaa", { random: 0, settings: { faces: true, tildes: true, stutter: false } });
+  assert.equal(faces.send("hello you"), "hewwo nyu~ (>~<)");
+  assert.equal(faces.send("!atwas"), "atwas-chan~ (>~<)");
+  out = await faces.run("nyaaa", "", { message: "hello you" });
+  assert.equal(out.result, "hewwo nyu~ (>~<)");
+  faces.unloads.forEach(fn => fn());
+
+  p.unloads.forEach(fn => fn());
+  assert.equal(p.sendHooks.length, 0);
+  assert.equal(p.requestHooks[0].removed, true);
+  assert.equal(p.headerButtons[0].removed, true);
+  console.log("ok nyaaa");
+}
+
+// ---------- abreviation ----------
+{
+  const p = load("abreviation");
+  assert.equal(p.banner.at(-1), "// @permissions messages");
+  assert.equal(p.shortcuts.length, 1);
+  assert.equal(p.shortcuts[0].key, "a");
+  assert.equal(p.shortcuts[0].ctrl, true);
+  assert.equal(p.shortcuts[0].shift, true);
+  assert.equal(p.shortcuts[0].alt, false);
+  assert.ok(p.logs.some(l => l[0] === "info" && l[1].includes("abbreviations loaded")));
+
+  assert.equal(p.send("btw u ok?"), "by the way you ok?");
+  assert.equal(p.send("btw!"), "by the way!");
+  assert.equal(p.send("BTW"), "by the way");
+  assert.equal(p.send("plain text"), "plain text");
+  assert.equal(p.send("   "), "   ");
+
+  const beforeToggleNotes = p.notes.length;
+  p.shortcuts[0].run();
+  assert.equal(p.settings.isEnabled, true);
+  assert.ok(p.logs.some(l => l[0] === "info" && l[1].includes("Plugin disabled via keybind")));
+  assert.deepEqual(plain(p.notes.at(-1)), {
+    title: "\u274c Abbreviation disabled",
+    body: "Abbreviations will no longer be expanded",
+  });
+  assert.equal(p.notes.length, beforeToggleNotes + 1);
+  assert.equal(p.send("btw"), "btw");
+
+  p.shortcuts[0].run();
+  assert.deepEqual(plain(p.notes.at(-1)), {
+    title: "\u2705 Abbreviation enabled",
+    body: "Abbreviations will be expanded",
+  });
+  assert.equal(p.send("btw"), "by the way");
+
+  const quiet = load("abreviation", { settings: { showToggleNotification: false } });
+  quiet.shortcuts[0].run();
+  assert.equal(quiet.notes.length, 0);
+  assert.equal(quiet.send("btw"), "btw");
+
+  const caseSensitive = load("abreviation", { settings: { caseSensitive: true } });
+  assert.equal(caseSensitive.send("BTW btw"), "BTW by the way");
+
+  const custom = load("abreviation", {
+    settings: { customAbbreviations: "u=you all|idk=no idea" },
+  });
+  assert.equal(custom.send("u idk"), "you all no idea");
+
+  const alt = load("abreviation", { settings: { toggleKeybind: "alt+b" } });
+  assert.deepEqual(
+    { key: alt.shortcuts[0].key, ctrl: alt.shortcuts[0].ctrl, shift: alt.shortcuts[0].shift, alt: alt.shortcuts[0].alt },
+    { key: "b", ctrl: false, shift: false, alt: true }
+  );
+
+  const invalidMods = load("abreviation", { settings: { toggleKeybind: "shift+a" } });
+  assert.equal(invalidMods.shortcuts.length, 0);
+  assert.ok(invalidMods.logs.some(l => l[0] === "warn" && l[1].includes("needs ctrl or alt")));
+
+  const invalidKey = load("abreviation", { settings: { toggleKeybind: "ctrl+" } });
+  assert.equal(invalidKey.shortcuts.length, 0);
+  assert.ok(invalidKey.logs.some(l => l[0] === "warn" && l[1].includes("no key")));
+
+  const disabled = load("abreviation", { settings: { isEnabled: false } });
+  assert.equal(disabled.send("btw"), "btw");
+
+  const noisy = load("abreviation", { settings: { showNotifications: true } });
+  assert.equal(plain(noisy.notes.at(-1)).title, "\u{1f4dd} Abbreviation enabled");
+  noisy.send("btw");
+  assert.deepEqual(plain(noisy.notes.at(-1)), {
+    title: "\u{1f4dd} Abbreviation",
+    body: 'Expansions: "btw" \u2192 "by the way"',
+  });
+
+  const closing = load("abreviation", { settings: { showNotifications: true } });
+  const notesBeforeClose = closing.notes.length;
+  closing.unloads.forEach(fn => fn());
+  assert.equal(closing.sendHooks.length, 0);
+  assert.equal(closing.shortcuts[0].removed, true);
+  assert.ok(closing.logs.some(l => l[0] === "info" && l[1].includes("Abbreviation plugin stopped")));
+  assert.deepEqual(plain(closing.notes.at(-1)), {
+    title: "\u{1f4dd} Abbreviation disabled",
+    body: "Plugin stopped",
+  });
+  assert.equal(closing.notes.length, notesBeforeClose + 1);
+  closing.send("btw");
+  console.log("ok abreviation");
+}
+
+// ---------- chinese-whispers ----------
+{
+  const p = load("chinese-whispers", {
+    settings: { intensity: 2, shuffle: false },
+    fetch: async url => {
+      const q = new URL(url).searchParams.get("q");
+      const next = { "hello world": "one", one: "two", two: "three" }[q] ?? q;
+      return { ok: true, status: 200, json: () => ({ sentences: [{ trans: next }] }) };
+    },
+  });
+  assert.equal(p.banner.at(-1), "// @permissions http discord-write");
+  assert.equal(p.settingsSchemas.intensity.type, "slider");
+  assert.equal(p.settingsSchemas.intensity.min, 1);
+  assert.equal(p.settingsSchemas.intensity.max, 108);
+  assert.equal(p.requestHooks.length, 1);
+  assert.equal(p.requestHooks[0].filter.method, "POST");
+
+  let res = await p.request("POST", "/channels/123/messages", { content: "hello world", nonce: "1" });
+  assert.equal(p.fetches.length, 3);
+  assert.equal(
+    p.fetches[0].url,
+    "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&dj=1&q=hello%20world"
+  );
+  assert.ok(p.fetches[1].url.includes("sl=en&tl=af&"));
+  assert.ok(p.fetches[1].url.endsWith("&q=one"));
+  assert.ok(p.fetches[2].url.includes("sl=af&tl=en&"));
+  assert.ok(p.fetches[2].url.endsWith("&q=two"));
+  assert.equal(res.json().content, "three");
+  assert.equal(res.json().nonce, "1");
+
+  await p.request("POST", "/channels/123/typing", { content: "hello" });
+  await p.request("POST", "/channels/123/messages/456", { content: "hello" });
+  await p.request("PATCH", "/channels/123/messages/789", { content: "hello" });
+  res = await p.request("POST", "/channels/123/messages", { flags: 0 });
+  assert.equal(p.fetches.length, 3);
+  assert.equal(res.json().flags, 0);
+
+  const failing = load("chinese-whispers", {
+    settings: { intensity: 1, shuffle: false },
+    fetch: async () => {
+      throw new Error("offline");
+    },
+  });
+  res = await failing.request("POST", "/channels/123/messages", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  assert.ok(failing.logs.some(l => l[0] === "warn" && l[1].includes("chinese-whispers: offline")));
+
+  const badStatus = load("chinese-whispers", {
+    settings: { intensity: 1, shuffle: false },
+    fetch: async () => ({ ok: false, status: 500, json: () => ({}) }),
+  });
+  res = await badStatus.request("POST", "/channels/123/messages", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  assert.ok(badStatus.logs.some(l => l[0] === "warn" && l[1].includes("Failed to translate from auto to en: 500")));
+
+  const shuf = load("chinese-whispers", {
+    settings: { intensity: 2, shuffle: true },
+    random: (() => {
+      let i = 0;
+      return () => (i++ % 2 === 0 ? 0.9 : 0.1);
+    })(),
+    fetch: async () => ({ ok: true, status: 200, json: () => ({ sentences: [{ trans: "x" }] }) }),
+  });
+  await shuf.request("POST", "/channels/123/messages", { content: "hi" });
+  assert.ok(shuf.fetches[0].url.includes("sl=auto&tl=af&"));
+  const firstFetchCount = shuf.fetches.length;
+  await shuf.request("POST", "/channels/123/messages", { content: "hi" });
+  assert.equal(shuf.fetches.length, firstFetchCount + 3);
+  assert.ok(shuf.fetches[firstFetchCount].url.includes("sl=auto&tl=af&"));
+
+  const fetchesBeforeUnload = p.fetches.length;
+  p.unloads.forEach(fn => fn());
+  assert.equal(p.requestHooks[0].removed, true);
+  res = await p.request("POST", "/channels/123/messages", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  assert.equal(p.fetches.length, fetchesBeforeUnload);
+  console.log("ok chinese-whispers");
+}
+
+// ---------- opsec ----------
+{
+  const p = load("opsec");
+  assert.equal(p.banner.at(-1), "// @permissions messages");
+  assert.equal(Object.keys(p.settingsSchemas).length, 12);
+  for (const [key, spec] of Object.entries(p.settingsSchemas)) {
+    assert.ok(spec.title, `missing title on ${key}`);
+  }
+  assert.equal(p.settingsSchemas.enable.default, true);
+  assert.equal(p.sendHooks.length, 1);
+
+  assert.equal(p.send("dont   do that"), "Don't do that.");
+  assert.equal(p.send("DONT DO THAT"), "Don't do that.");
+  assert.equal(p.send("i cant believe its 2024"), "I can't believe it's 2024.");
+  assert.equal(p.send("zman1064 is here"), "Dumbass is here.");
+  assert.equal(p.send("hello world"), "Hello world.");
+  assert.equal(p.send("/dont do that"), "/dont do that");
+  assert.equal(p.send(""), "");
+
+  const off = load("opsec", { settings: { enable: false } });
+  assert.equal(off.send("dont do that"), "dont do that");
+
+  const spaces = load("opsec", { settings: { fixSpaces: false } });
+  assert.equal(spaces.send("hello  world"), "Hello  world.");
+
+  const custom = load("opsec", { settings: { customReplacements: "foo=bar" } });
+  assert.equal(custom.send("foo is foo"), "Bar is bar.");
+
+  const italianOn = load("opsec", { settings: { enableItalian: true } });
+  assert.equal(italianOn.send("ciao perche"), "Ciao! Perché.");
+
+  const italianOff = load("opsec");
+  assert.equal(italianOff.send("ciao perche"), "Ciao perche.");
+  assert.equal(p.send("this is fine"), "This is fine.");
+
+  p.unloads.forEach(fn => fn());
+  assert.equal(p.sendHooks.length, 0);
+  assert.equal(p.send("hello"), "hello");
+  console.log("ok opsec");
 }
 
 console.log("all MaltCord plugin tests passed");

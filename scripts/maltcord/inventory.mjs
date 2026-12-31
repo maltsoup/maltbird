@@ -82,6 +82,15 @@ const PORTED = {
   "equicordplugins/polishWording": "polish-wording",
   "testcordplugins/chatGPT": "chatgpt",
   "testcordplugins/ClanSwitcher": "clan-switcher",
+  "equicordplugins/googleThat": "google-that",
+  "testcordplugins/embedBuilder": "embed-builder",
+  "testcordplugins/FakeIndicators": "fake-indicators",
+  "testcordplugins/Wakatime": "wakatime",
+  "testcordplugins/safeNumbers": "safe-numbers",
+  "testcordplugins/nyaaa": "nyaaa",
+  "testcordplugins/abreviation": "abreviation",
+  "testcordplugins/ChineseWhispers": "chinese-whispers",
+  "testcordplugins/OpSec-Illegalcord": "opsec",
 };
 
 // Already in Maltbird before the MaltCord ports, with the same job. Listed so they are not

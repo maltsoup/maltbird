@@ -39,7 +39,16 @@
     "testcordplugins/grammarFix": "grammar-fix",
     "equicordplugins/polishWording": "polish-wording",
     "testcordplugins/chatGPT": "chatgpt",
-    "testcordplugins/ClanSwitcher": "clan-switcher"
+    "testcordplugins/ClanSwitcher": "clan-switcher",
+    "equicordplugins/googleThat": "google-that",
+    "testcordplugins/embedBuilder": "embed-builder",
+    "testcordplugins/FakeIndicators": "fake-indicators",
+    "testcordplugins/Wakatime": "wakatime",
+    "testcordplugins/safeNumbers": "safe-numbers",
+    "testcordplugins/nyaaa": "nyaaa",
+    "testcordplugins/abreviation": "abreviation",
+    "testcordplugins/ChineseWhispers": "chinese-whispers",
+    "testcordplugins/OpSec-Illegalcord": "opsec"
   },
   "upstreamEquivalents": {
     "plugins/clearURLs": "clear-urls"
@@ -60,13 +69,13 @@
       "Betterdiscordplugins": 4
     },
     "byStatus": {
-      "ported": 25,
+      "ported": 34,
       "upstream-equivalent": 1,
-      "candidate-pure": 1,
+      "candidate-pure": 0,
       "needs-theme-rewrite": 9,
       "needs-triage": 0,
       "blocked-webpack": 814,
-      "blocked-react": 24,
+      "blocked-react": 16,
       "blocked-dom-native": 20,
       "unparsed": 3,
       "internal": 5
@@ -202,6 +211,65 @@
   ],
   "plugins": [
     {
+      "key": "equicordplugins/googleThat",
+      "set": "equicordplugins",
+      "dir": "googleThat",
+      "entry": "src/equicordplugins/googleThat/index.tsx",
+      "files": 2,
+      "lines": 102,
+      "internal": false,
+      "id": "GoogleThat",
+      "name": "GoogleThat",
+      "description": "Adds a command to send a internet search link",
+      "tags": [
+        "Commands",
+        "Utility"
+      ],
+      "dependencies": [
+        "CommandsAPI"
+      ],
+      "authors": [
+        "Devs.Samwich",
+        "EquicordDevs.KrystalSkull"
+      ],
+      "commands": [
+        "googlethat"
+      ],
+      "keys": [
+        "id",
+        "name",
+        "description",
+        "dependencies",
+        "tags",
+        "authors",
+        "searchTerms",
+        "settings",
+        "commands"
+      ],
+      "parseError": null,
+      "flags": {
+        "jsx": true,
+        "react": false,
+        "webpack": false,
+        "patches": false,
+        "dom": false,
+        "native": false,
+        "styleOnly": false,
+        "commands": true,
+        "settings": true,
+        "messageHook": false,
+        "fetchApi": false,
+        "imports": [
+          "@api/Commands",
+          "@api/Settings",
+          "@utils/constants",
+          "@utils/types"
+        ]
+      },
+      "status": "ported",
+      "port": "google-that"
+    },
+    {
       "key": "equicordplugins/polishWording",
       "set": "equicordplugins",
       "dir": "polishWording",
@@ -310,6 +378,63 @@
       },
       "status": "ported",
       "port": "write-upper-case"
+    },
+    {
+      "key": "testcordplugins/abreviation",
+      "set": "testcordplugins",
+      "dir": "abreviation",
+      "entry": "src/testcordplugins/abreviation/index.tsx",
+      "files": 1,
+      "lines": 336,
+      "internal": false,
+      "id": "Abbreviation",
+      "name": "Abbreviation",
+      "description": "Automatically transforms abbreviations into full text when sending messages",
+      "tags": [
+        "Chat",
+        "Utility"
+      ],
+      "dependencies": [
+        "MessageEventsAPI"
+      ],
+      "authors": [
+        "TestcordDevs.x2b"
+      ],
+      "commands": [],
+      "keys": [
+        "id",
+        "name",
+        "description",
+        "tags",
+        "authors",
+        "dependencies",
+        "settings",
+        "start",
+        "stop"
+      ],
+      "parseError": null,
+      "flags": {
+        "jsx": true,
+        "react": false,
+        "webpack": false,
+        "patches": false,
+        "dom": true,
+        "native": false,
+        "styleOnly": false,
+        "commands": false,
+        "settings": true,
+        "messageHook": true,
+        "fetchApi": false,
+        "imports": [
+          "@api/MessageEvents",
+          "@api/Notifications",
+          "@api/Settings",
+          "@utils/constants",
+          "@utils/types"
+        ]
+      },
+      "status": "ported",
+      "port": "abreviation"
     },
     {
       "key": "testcordplugins/annoiler",
@@ -591,6 +716,62 @@
       "port": "chatgpt"
     },
     {
+      "key": "testcordplugins/ChineseWhispers",
+      "set": "testcordplugins",
+      "dir": "ChineseWhispers",
+      "entry": "src/testcordplugins/ChineseWhispers/index.ts",
+      "files": 1,
+      "lines": 197,
+      "internal": false,
+      "id": "ChineseWhispers",
+      "name": "ChineseWhispers",
+      "description": "Translate plugin but 20x more funny",
+      "tags": [
+        "Chat",
+        "Fun"
+      ],
+      "dependencies": [
+        "MessageEventsAPI"
+      ],
+      "authors": [
+        "TestcordDevs.x2b"
+      ],
+      "commands": [],
+      "keys": [
+        "id",
+        "name",
+        "description",
+        "tags",
+        "authors",
+        "dependencies",
+        "start",
+        "stop",
+        "settings"
+      ],
+      "parseError": null,
+      "flags": {
+        "jsx": false,
+        "react": false,
+        "webpack": false,
+        "patches": false,
+        "dom": false,
+        "native": false,
+        "styleOnly": false,
+        "commands": false,
+        "settings": true,
+        "messageHook": true,
+        "fetchApi": true,
+        "imports": [
+          "@api/MessageEvents",
+          "@api/Settings",
+          "@utils/constants",
+          "@utils/types"
+        ]
+      },
+      "status": "ported",
+      "port": "chinese-whispers"
+    },
+    {
       "key": "testcordplugins/ClanSwitcher",
       "set": "testcordplugins",
       "dir": "ClanSwitcher",
@@ -747,6 +928,65 @@
       "port": "define"
     },
     {
+      "key": "testcordplugins/embedBuilder",
+      "set": "testcordplugins",
+      "dir": "embedBuilder",
+      "entry": "src/testcordplugins/embedBuilder/index.tsx",
+      "files": 1,
+      "lines": 108,
+      "internal": false,
+      "id": "EmbedBuilder",
+      "name": "EmbedBuilder",
+      "description": "Generate embed JSON quickly for use with webhooks or bots.",
+      "tags": [
+        "Chat",
+        "Utility"
+      ],
+      "dependencies": [],
+      "authors": [
+        "Mifu",
+        "TestcordDevs.LOSTSTR"
+      ],
+      "commands": [
+        "embedbuild",
+        "embedfield"
+      ],
+      "keys": [
+        "id",
+        "name",
+        "description",
+        "authors",
+        "tags",
+        "enabledByDefault",
+        "settings",
+        "commands"
+      ],
+      "parseError": null,
+      "flags": {
+        "jsx": true,
+        "react": false,
+        "webpack": false,
+        "patches": false,
+        "dom": false,
+        "native": false,
+        "styleOnly": false,
+        "commands": true,
+        "settings": true,
+        "messageHook": false,
+        "fetchApi": false,
+        "imports": [
+          "@api/Commands",
+          "@api/Settings",
+          "@utils/clipboard",
+          "@utils/constants",
+          "@utils/testcordI18n",
+          "@utils/types"
+        ]
+      },
+      "status": "ported",
+      "port": "embed-builder"
+    },
+    {
       "key": "testcordplugins/embeddedURLs",
       "set": "testcordplugins",
       "dir": "embeddedURLs",
@@ -801,6 +1041,47 @@
       },
       "status": "ported",
       "port": "embedded-urls"
+    },
+    {
+      "key": "testcordplugins/FakeIndicators",
+      "set": "testcordplugins",
+      "dir": "FakeIndicators",
+      "entry": "src/testcordplugins/FakeIndicators/index.tsx",
+      "files": 1,
+      "lines": 15,
+      "internal": false,
+      "id": "FakeIndicators",
+      "name": "FakeIndicators",
+      "description": "Placeholder plugin scaffold for fake indicators.",
+      "tags": [],
+      "dependencies": [],
+      "authors": [],
+      "commands": [],
+      "keys": [
+        "id",
+        "name",
+        "description",
+        "authors"
+      ],
+      "parseError": null,
+      "flags": {
+        "jsx": true,
+        "react": false,
+        "webpack": false,
+        "patches": false,
+        "dom": false,
+        "native": false,
+        "styleOnly": false,
+        "commands": false,
+        "settings": false,
+        "messageHook": false,
+        "fetchApi": false,
+        "imports": [
+          "@utils/types"
+        ]
+      },
+      "status": "ported",
+      "port": "fake-indicators"
     },
     {
       "key": "testcordplugins/Freaky",
@@ -1081,6 +1362,119 @@
       "port": "message-reminders"
     },
     {
+      "key": "testcordplugins/nyaaa",
+      "set": "testcordplugins",
+      "dir": "nyaaa",
+      "entry": "src/testcordplugins/nyaaa/index.tsx",
+      "files": 1,
+      "lines": 328,
+      "internal": false,
+      "id": "Nyaaa",
+      "name": "Nyaaa",
+      "description": "Tuwrns nyur messages into kawaii uwu nya speak, wif faces wike (>~<) spwinkwed in. Send !atwas anywewe fur a Japanyese nyame wike atwas-chan~",
+      "tags": [
+        "Fun",
+        "Chat",
+        "Commands"
+      ],
+      "dependencies": [],
+      "authors": [
+        "TestcordDevs.x2b"
+      ],
+      "commands": [
+        "nyaaa"
+      ],
+      "keys": [
+        "id",
+        "name",
+        "description",
+        "authors",
+        "tags",
+        "settings",
+        "commands",
+        "headerBarButton",
+        "onBeforeMessageSend",
+        "onBeforeMessageEdit"
+      ],
+      "parseError": null,
+      "flags": {
+        "jsx": true,
+        "react": false,
+        "webpack": false,
+        "patches": false,
+        "dom": false,
+        "native": false,
+        "styleOnly": false,
+        "commands": true,
+        "settings": true,
+        "messageHook": true,
+        "fetchApi": false,
+        "imports": [
+          "@api/Commands",
+          "@api/HeaderBar",
+          "@api/Settings",
+          "@components/ErrorBoundary",
+          "@utils/constants",
+          "@utils/types"
+        ]
+      },
+      "status": "ported",
+      "port": "nyaaa"
+    },
+    {
+      "key": "testcordplugins/OpSec-Illegalcord",
+      "set": "testcordplugins",
+      "dir": "OpSec-Illegalcord",
+      "entry": "src/testcordplugins/OpSec-Illegalcord/index.tsx",
+      "files": 2,
+      "lines": 1403,
+      "internal": false,
+      "id": "OpSec",
+      "name": "OpSec",
+      "description": "Autocorrect for English & Italian - Toggle each language in settings (contractions, punctuation, accents)",
+      "tags": [
+        "Privacy",
+        "Utility"
+      ],
+      "dependencies": [],
+      "authors": [
+        "Solace",
+        "irritably"
+      ],
+      "commands": [],
+      "keys": [
+        "id",
+        "name",
+        "description",
+        "tags",
+        "authors",
+        "settings",
+        "onBeforeMessageSend",
+        "start",
+        "stop"
+      ],
+      "parseError": null,
+      "flags": {
+        "jsx": true,
+        "react": false,
+        "webpack": false,
+        "patches": false,
+        "dom": true,
+        "native": false,
+        "styleOnly": false,
+        "commands": false,
+        "settings": true,
+        "messageHook": true,
+        "fetchApi": false,
+        "imports": [
+          "@api/Settings",
+          "@utils/types"
+        ]
+      },
+      "status": "ported",
+      "port": "opsec"
+    },
+    {
       "key": "testcordplugins/pollMaker",
       "set": "testcordplugins",
       "dir": "pollMaker",
@@ -1133,6 +1527,65 @@
       },
       "status": "ported",
       "port": "poll-maker"
+    },
+    {
+      "key": "testcordplugins/safeNumbers",
+      "set": "testcordplugins",
+      "dir": "safeNumbers",
+      "entry": "src/testcordplugins/safeNumbers/index.tsx",
+      "files": 1,
+      "lines": 120,
+      "internal": false,
+      "id": "SafeNumbers",
+      "name": "SafeNumbers",
+      "description": "replace numbers in ur messages with a similiar math char shi so discord cant touch yo ass and ban for under. hope yall enjoy",
+      "tags": [
+        "Privacy",
+        "Chat"
+      ],
+      "dependencies": [
+        "MessageEventsAPI",
+        "HeaderBarAPI"
+      ],
+      "authors": [
+        "TestcordDevs.x2b"
+      ],
+      "commands": [],
+      "keys": [
+        "id",
+        "name",
+        "description",
+        "tags",
+        "authors",
+        "dependencies",
+        "settings",
+        "headerBarButton",
+        "start",
+        "stop"
+      ],
+      "parseError": null,
+      "flags": {
+        "jsx": true,
+        "react": false,
+        "webpack": false,
+        "patches": false,
+        "dom": false,
+        "native": false,
+        "styleOnly": false,
+        "commands": false,
+        "settings": true,
+        "messageHook": true,
+        "fetchApi": false,
+        "imports": [
+          "@api/HeaderBar",
+          "@api/MessageEvents",
+          "@api/Settings",
+          "@utils/constants",
+          "@utils/types"
+        ]
+      },
+      "status": "ported",
+      "port": "safe-numbers"
     },
     {
       "key": "testcordplugins/shipCalc",
@@ -1454,6 +1907,58 @@
       "port": "vibe-check"
     },
     {
+      "key": "testcordplugins/Wakatime",
+      "set": "testcordplugins",
+      "dir": "Wakatime",
+      "entry": "src/testcordplugins/Wakatime/index.tsx",
+      "files": 2,
+      "lines": 143,
+      "internal": false,
+      "id": "Wakatime",
+      "name": "Wakatime",
+      "description": "Fully automatic code stats via WakaTime (opt-in with your own API key)",
+      "tags": [],
+      "dependencies": [],
+      "authors": [
+        "Neon",
+        "thororen"
+      ],
+      "commands": [],
+      "keys": [
+        "name",
+        "description",
+        "authors",
+        "enabledByDefault",
+        "settings",
+        "sendHeartbeat",
+        "updateInterval",
+        "start",
+        "stop"
+      ],
+      "parseError": null,
+      "flags": {
+        "jsx": true,
+        "react": false,
+        "webpack": false,
+        "patches": false,
+        "dom": false,
+        "native": true,
+        "styleOnly": false,
+        "commands": false,
+        "settings": true,
+        "messageHook": false,
+        "fetchApi": true,
+        "imports": [
+          "@api/Settings",
+          "@utils/types",
+          "./native",
+          "electron"
+        ]
+      },
+      "status": "ported",
+      "port": "wakatime"
+    },
+    {
       "key": "testcordplugins/wikiLookup",
       "set": "testcordplugins",
       "dir": "wikiLookup",
@@ -1621,62 +2126,6 @@
       },
       "status": "upstream-equivalent",
       "port": "clear-urls"
-    },
-    {
-      "key": "testcordplugins/ChineseWhispers",
-      "set": "testcordplugins",
-      "dir": "ChineseWhispers",
-      "entry": "src/testcordplugins/ChineseWhispers/index.ts",
-      "files": 1,
-      "lines": 197,
-      "internal": false,
-      "id": "ChineseWhispers",
-      "name": "ChineseWhispers",
-      "description": "Translate plugin but 20x more funny",
-      "tags": [
-        "Chat",
-        "Fun"
-      ],
-      "dependencies": [
-        "MessageEventsAPI"
-      ],
-      "authors": [
-        "TestcordDevs.x2b"
-      ],
-      "commands": [],
-      "keys": [
-        "id",
-        "name",
-        "description",
-        "tags",
-        "authors",
-        "dependencies",
-        "start",
-        "stop",
-        "settings"
-      ],
-      "parseError": null,
-      "flags": {
-        "jsx": false,
-        "react": false,
-        "webpack": false,
-        "patches": false,
-        "dom": false,
-        "native": false,
-        "styleOnly": false,
-        "commands": false,
-        "settings": true,
-        "messageHook": true,
-        "fetchApi": true,
-        "imports": [
-          "@api/MessageEvents",
-          "@api/Settings",
-          "@utils/constants",
-          "@utils/types"
-        ]
-      },
-      "status": "candidate-pure",
-      "port": null
     },
     {
       "key": "testcordplugins/compactCompose",
@@ -54378,65 +54827,6 @@
       "port": null
     },
     {
-      "key": "equicordplugins/googleThat",
-      "set": "equicordplugins",
-      "dir": "googleThat",
-      "entry": "src/equicordplugins/googleThat/index.tsx",
-      "files": 2,
-      "lines": 102,
-      "internal": false,
-      "id": "GoogleThat",
-      "name": "GoogleThat",
-      "description": "Adds a command to send a internet search link",
-      "tags": [
-        "Commands",
-        "Utility"
-      ],
-      "dependencies": [
-        "CommandsAPI"
-      ],
-      "authors": [
-        "Devs.Samwich",
-        "EquicordDevs.KrystalSkull"
-      ],
-      "commands": [
-        "googlethat"
-      ],
-      "keys": [
-        "id",
-        "name",
-        "description",
-        "dependencies",
-        "tags",
-        "authors",
-        "searchTerms",
-        "settings",
-        "commands"
-      ],
-      "parseError": null,
-      "flags": {
-        "jsx": true,
-        "react": false,
-        "webpack": false,
-        "patches": false,
-        "dom": false,
-        "native": false,
-        "styleOnly": false,
-        "commands": true,
-        "settings": true,
-        "messageHook": false,
-        "fetchApi": false,
-        "imports": [
-          "@api/Commands",
-          "@api/Settings",
-          "@utils/constants",
-          "@utils/types"
-        ]
-      },
-      "status": "blocked-react",
-      "port": null
-    },
-    {
       "key": "equicordplugins/steamStatusSync",
       "set": "equicordplugins",
       "dir": "steamStatusSync",
@@ -54489,63 +54879,6 @@
       "port": null
     },
     {
-      "key": "testcordplugins/abreviation",
-      "set": "testcordplugins",
-      "dir": "abreviation",
-      "entry": "src/testcordplugins/abreviation/index.tsx",
-      "files": 1,
-      "lines": 336,
-      "internal": false,
-      "id": "Abbreviation",
-      "name": "Abbreviation",
-      "description": "Automatically transforms abbreviations into full text when sending messages",
-      "tags": [
-        "Chat",
-        "Utility"
-      ],
-      "dependencies": [
-        "MessageEventsAPI"
-      ],
-      "authors": [
-        "TestcordDevs.x2b"
-      ],
-      "commands": [],
-      "keys": [
-        "id",
-        "name",
-        "description",
-        "tags",
-        "authors",
-        "dependencies",
-        "settings",
-        "start",
-        "stop"
-      ],
-      "parseError": null,
-      "flags": {
-        "jsx": true,
-        "react": false,
-        "webpack": false,
-        "patches": false,
-        "dom": true,
-        "native": false,
-        "styleOnly": false,
-        "commands": false,
-        "settings": true,
-        "messageHook": true,
-        "fetchApi": false,
-        "imports": [
-          "@api/MessageEvents",
-          "@api/Notifications",
-          "@api/Settings",
-          "@utils/constants",
-          "@utils/types"
-        ]
-      },
-      "status": "blocked-react",
-      "port": null
-    },
-    {
       "key": "testcordplugins/doubleEmoji",
       "set": "testcordplugins",
       "dir": "doubleEmoji",
@@ -54582,106 +54915,6 @@
         "webpack": false,
         "patches": false,
         "dom": true,
-        "native": false,
-        "styleOnly": false,
-        "commands": false,
-        "settings": false,
-        "messageHook": false,
-        "fetchApi": false,
-        "imports": [
-          "@utils/types"
-        ]
-      },
-      "status": "blocked-react",
-      "port": null
-    },
-    {
-      "key": "testcordplugins/embedBuilder",
-      "set": "testcordplugins",
-      "dir": "embedBuilder",
-      "entry": "src/testcordplugins/embedBuilder/index.tsx",
-      "files": 1,
-      "lines": 108,
-      "internal": false,
-      "id": "EmbedBuilder",
-      "name": "EmbedBuilder",
-      "description": "Generate embed JSON quickly for use with webhooks or bots.",
-      "tags": [
-        "Chat",
-        "Utility"
-      ],
-      "dependencies": [],
-      "authors": [
-        "Mifu",
-        "TestcordDevs.LOSTSTR"
-      ],
-      "commands": [
-        "embedbuild",
-        "embedfield"
-      ],
-      "keys": [
-        "id",
-        "name",
-        "description",
-        "authors",
-        "tags",
-        "enabledByDefault",
-        "settings",
-        "commands"
-      ],
-      "parseError": null,
-      "flags": {
-        "jsx": true,
-        "react": false,
-        "webpack": false,
-        "patches": false,
-        "dom": false,
-        "native": false,
-        "styleOnly": false,
-        "commands": true,
-        "settings": true,
-        "messageHook": false,
-        "fetchApi": false,
-        "imports": [
-          "@api/Commands",
-          "@api/Settings",
-          "@utils/clipboard",
-          "@utils/constants",
-          "@utils/testcordI18n",
-          "@utils/types"
-        ]
-      },
-      "status": "blocked-react",
-      "port": null
-    },
-    {
-      "key": "testcordplugins/FakeIndicators",
-      "set": "testcordplugins",
-      "dir": "FakeIndicators",
-      "entry": "src/testcordplugins/FakeIndicators/index.tsx",
-      "files": 1,
-      "lines": 15,
-      "internal": false,
-      "id": "FakeIndicators",
-      "name": "FakeIndicators",
-      "description": "Placeholder plugin scaffold for fake indicators.",
-      "tags": [],
-      "dependencies": [],
-      "authors": [],
-      "commands": [],
-      "keys": [
-        "id",
-        "name",
-        "description",
-        "authors"
-      ],
-      "parseError": null,
-      "flags": {
-        "jsx": true,
-        "react": false,
-        "webpack": false,
-        "patches": false,
-        "dom": false,
         "native": false,
         "styleOnly": false,
         "commands": false,
@@ -55013,66 +55246,6 @@
       "port": null
     },
     {
-      "key": "testcordplugins/nyaaa",
-      "set": "testcordplugins",
-      "dir": "nyaaa",
-      "entry": "src/testcordplugins/nyaaa/index.tsx",
-      "files": 1,
-      "lines": 328,
-      "internal": false,
-      "id": "Nyaaa",
-      "name": "Nyaaa",
-      "description": "Tuwrns nyur messages into kawaii uwu nya speak, wif faces wike (>~<) spwinkwed in. Send !atwas anywewe fur a Japanyese nyame wike atwas-chan~",
-      "tags": [
-        "Fun",
-        "Chat",
-        "Commands"
-      ],
-      "dependencies": [],
-      "authors": [
-        "TestcordDevs.x2b"
-      ],
-      "commands": [
-        "nyaaa"
-      ],
-      "keys": [
-        "id",
-        "name",
-        "description",
-        "authors",
-        "tags",
-        "settings",
-        "commands",
-        "headerBarButton",
-        "onBeforeMessageSend",
-        "onBeforeMessageEdit"
-      ],
-      "parseError": null,
-      "flags": {
-        "jsx": true,
-        "react": false,
-        "webpack": false,
-        "patches": false,
-        "dom": false,
-        "native": false,
-        "styleOnly": false,
-        "commands": true,
-        "settings": true,
-        "messageHook": true,
-        "fetchApi": false,
-        "imports": [
-          "@api/Commands",
-          "@api/HeaderBar",
-          "@api/Settings",
-          "@components/ErrorBoundary",
-          "@utils/constants",
-          "@utils/types"
-        ]
-      },
-      "status": "blocked-react",
-      "port": null
-    },
-    {
       "key": "testcordplugins/obsRemoteControl",
       "set": "testcordplugins",
       "dir": "obsRemoteControl",
@@ -55143,59 +55316,6 @@
       "port": null
     },
     {
-      "key": "testcordplugins/OpSec-Illegalcord",
-      "set": "testcordplugins",
-      "dir": "OpSec-Illegalcord",
-      "entry": "src/testcordplugins/OpSec-Illegalcord/index.tsx",
-      "files": 2,
-      "lines": 1403,
-      "internal": false,
-      "id": "OpSec",
-      "name": "OpSec",
-      "description": "Autocorrect for English & Italian - Toggle each language in settings (contractions, punctuation, accents)",
-      "tags": [
-        "Privacy",
-        "Utility"
-      ],
-      "dependencies": [],
-      "authors": [
-        "Solace",
-        "irritably"
-      ],
-      "commands": [],
-      "keys": [
-        "id",
-        "name",
-        "description",
-        "tags",
-        "authors",
-        "settings",
-        "onBeforeMessageSend",
-        "start",
-        "stop"
-      ],
-      "parseError": null,
-      "flags": {
-        "jsx": true,
-        "react": false,
-        "webpack": false,
-        "patches": false,
-        "dom": true,
-        "native": false,
-        "styleOnly": false,
-        "commands": false,
-        "settings": true,
-        "messageHook": true,
-        "fetchApi": false,
-        "imports": [
-          "@api/Settings",
-          "@utils/types"
-        ]
-      },
-      "status": "blocked-react",
-      "port": null
-    },
-    {
       "key": "testcordplugins/Personify",
       "set": "testcordplugins",
       "dir": "Personify",
@@ -55245,65 +55365,6 @@
           "@utils/constants",
           "@utils/types",
           "../../testcordplugins/TestcordAI/aiProvider"
-        ]
-      },
-      "status": "blocked-react",
-      "port": null
-    },
-    {
-      "key": "testcordplugins/safeNumbers",
-      "set": "testcordplugins",
-      "dir": "safeNumbers",
-      "entry": "src/testcordplugins/safeNumbers/index.tsx",
-      "files": 1,
-      "lines": 120,
-      "internal": false,
-      "id": "SafeNumbers",
-      "name": "SafeNumbers",
-      "description": "replace numbers in ur messages with a similiar math char shi so discord cant touch yo ass and ban for under. hope yall enjoy",
-      "tags": [
-        "Privacy",
-        "Chat"
-      ],
-      "dependencies": [
-        "MessageEventsAPI",
-        "HeaderBarAPI"
-      ],
-      "authors": [
-        "TestcordDevs.x2b"
-      ],
-      "commands": [],
-      "keys": [
-        "id",
-        "name",
-        "description",
-        "tags",
-        "authors",
-        "dependencies",
-        "settings",
-        "headerBarButton",
-        "start",
-        "stop"
-      ],
-      "parseError": null,
-      "flags": {
-        "jsx": true,
-        "react": false,
-        "webpack": false,
-        "patches": false,
-        "dom": false,
-        "native": false,
-        "styleOnly": false,
-        "commands": false,
-        "settings": true,
-        "messageHook": true,
-        "fetchApi": false,
-        "imports": [
-          "@api/HeaderBar",
-          "@api/MessageEvents",
-          "@api/Settings",
-          "@utils/constants",
-          "@utils/types"
         ]
       },
       "status": "blocked-react",
@@ -55528,58 +55589,6 @@
           "@utils/constants",
           "@utils/types",
           "./hintEngine"
-        ]
-      },
-      "status": "blocked-react",
-      "port": null
-    },
-    {
-      "key": "testcordplugins/Wakatime",
-      "set": "testcordplugins",
-      "dir": "Wakatime",
-      "entry": "src/testcordplugins/Wakatime/index.tsx",
-      "files": 2,
-      "lines": 143,
-      "internal": false,
-      "id": "Wakatime",
-      "name": "Wakatime",
-      "description": "Fully automatic code stats via WakaTime (opt-in with your own API key)",
-      "tags": [],
-      "dependencies": [],
-      "authors": [
-        "Neon",
-        "thororen"
-      ],
-      "commands": [],
-      "keys": [
-        "name",
-        "description",
-        "authors",
-        "enabledByDefault",
-        "settings",
-        "sendHeartbeat",
-        "updateInterval",
-        "start",
-        "stop"
-      ],
-      "parseError": null,
-      "flags": {
-        "jsx": true,
-        "react": false,
-        "webpack": false,
-        "patches": false,
-        "dom": false,
-        "native": true,
-        "styleOnly": false,
-        "commands": false,
-        "settings": true,
-        "messageHook": false,
-        "fetchApi": true,
-        "imports": [
-          "@api/Settings",
-          "@utils/types",
-          "./native",
-          "electron"
         ]
       },
       "status": "blocked-react",

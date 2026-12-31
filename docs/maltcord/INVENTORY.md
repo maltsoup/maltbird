@@ -19,18 +19,18 @@ MaltCord ships plugin folders in `src/plugins`, `src/equicordplugins` and `src/t
 - BetterDiscord plugin files scanned: **4**
 - Entries with plugin metadata: **895**
 - Unique plugin ids: **877** across **18** duplicate-id groups
-- Ported to Maltbird from MaltCord: **25**
+- Ported to Maltbird from MaltCord: **34**
 - Covered by an existing Maltbird plugin: **1**
 
 | Status | Entries | Meaning |
 |---|---:|---|
-| `ported` | 25 | ported |
+| `ported` | 34 | ported |
 | `upstream-equivalent` | 1 | covered by an existing Maltbird plugin |
-| `candidate-pure` | 1 | candidate (no webpack, React, JSX or DOM found) |
+| `candidate-pure` | 0 | candidate (no webpack, React, JSX or DOM found) |
 | `needs-theme-rewrite` | 9 | CSS-only in MaltCord; needs a Phoenix theme rewrite |
 | `needs-triage` | 0 | needs triage |
 | `blocked-webpack` | 814 | blocked on webpack/patcher internals |
-| `blocked-react` | 24 | blocked on React UI |
+| `blocked-react` | 16 | blocked on React UI |
 | `blocked-dom-native` | 20 | blocked on DOM, Electron or native APIs |
 | `unparsed` | 3 | no plugin entry found |
 | `internal` | 5 | internal helper, not a plugin |
@@ -46,60 +46,78 @@ MaltCord ships plugin folders in `src/plugins`, `src/equicordplugins` and `src/t
 
 | Status | Maltbird plugin | MaltCord source | Plugin id |
 |---|---|---|---|
+| `ported` | `google-that` | `src/equicordplugins/googleThat/index.tsx` | `GoogleThat` |
 | `ported` | `polish-wording` | `src/equicordplugins/polishWording/index.ts` | `PolishWording` |
 | `ported` | `write-upper-case` | `src/equicordplugins/writeUpperCase/index.ts` | `WriteUpperCase` |
+| `ported` | `abreviation` | `src/testcordplugins/abreviation/index.tsx` | `Abbreviation` |
 | `ported` | `annoiler` | `src/testcordplugins/annoiler/index.ts` | `Annoiler` |
 | `ported` | `auto-vaporwave` | `src/testcordplugins/autoVaporwave/index.ts` | `AutoVaporwave` |
 | `ported` | `bold-text` | `src/testcordplugins/boldText/index.ts` | `BoldText` |
 | `ported` | `bookmarks` | `src/testcordplugins/Bookmarks/index.tsx` | `Bookmarks` |
 | `ported` | `chatgpt` | `src/testcordplugins/chatGPT/index.ts` | `ChatGPT` |
+| `ported` | `chinese-whispers` | `src/testcordplugins/ChineseWhispers/index.ts` | `ChineseWhispers` |
 | `ported` | `clan-switcher` | `src/testcordplugins/ClanSwitcher/index.ts` | `ClanSwitcher` |
 | `ported` | `clap-text` | `src/testcordplugins/clapText/index.ts` | `ClapText` |
 | `ported` | `define` | `src/testcordplugins/define/index.ts` | `Define` |
+| `ported` | `embed-builder` | `src/testcordplugins/embedBuilder/index.tsx` | `EmbedBuilder` |
 | `ported` | `embedded-urls` | `src/testcordplugins/embeddedURLs/index.ts` | `EmbeddedURLs` |
+| `ported` | `fake-indicators` | `src/testcordplugins/FakeIndicators/index.tsx` | `FakeIndicators` |
 | `ported` | `freaky` | `src/testcordplugins/Freaky/index.ts` | `Freaky` |
 | `ported` | `grammar` | `src/testcordplugins/grammar/index.ts` | `Grammar` |
 | `ported` | `grammar-fix` | `src/testcordplugins/grammarFix/index.ts` | `GrammarFix` |
 | `ported` | `leet-text` | `src/testcordplugins/leetText/index.ts` | `LeetText` |
 | `ported` | `message-reminders` | `src/testcordplugins/MessageReminders/index.tsx` | `MessageReminders` |
+| `ported` | `nyaaa` | `src/testcordplugins/nyaaa/index.tsx` | `Nyaaa` |
+| `ported` | `opsec` | `src/testcordplugins/OpSec-Illegalcord/index.tsx` | `OpSec` |
 | `ported` | `poll-maker` | `src/testcordplugins/pollMaker/index.ts` | `PollMaker` |
+| `ported` | `safe-numbers` | `src/testcordplugins/safeNumbers/index.tsx` | `SafeNumbers` |
 | `ported` | `ship-calc` | `src/testcordplugins/shipCalc/index.ts` | `ShipCalc` |
 | `ported` | `small-caps` | `src/testcordplugins/smallCaps/index.ts` | `SmallCaps` |
 | `ported` | `space-out` | `src/testcordplugins/spaceOut/index.ts` | `SpaceOut` |
 | `ported` | `starify` | `src/testcordplugins/starify/index.ts` | `Starify` |
 | `ported` | `vaporwave-text` | `src/testcordplugins/vaporwaveText/index.ts` | `VaporwaveText` |
 | `ported` | `vibe-check` | `src/testcordplugins/vibeCheck/index.ts` | `VibeCheck` |
+| `ported` | `wakatime` | `src/testcordplugins/Wakatime/index.tsx` | `Wakatime` |
 | `ported` | `wiki-lookup` | `src/testcordplugins/wikiLookup/index.ts` | `WikiLookup` |
 | `ported` | `word-count` | `src/testcordplugins/wordCount/index.tsx` | `WordCount` |
 | `upstream-equivalent` | `clear-urls` | `src/plugins/clearURLs/index.ts` | `ClearURLs` |
 
-## Ported (25)
+## Ported (34)
 
 | Source | Plugin id | Name | Author(s) | Commands | Reason / signals | Description |
 |---|---|---|---|---|---|---|
+| `equicordplugins/googleThat` | `GoogleThat` | GoogleThat | Devs.Samwich, EquicordDevs.KrystalSkull | /googlethat | Maltbird plugin: `google-that` | Adds a command to send a internet search link |
 | `equicordplugins/polishWording` | `PolishWording` | PolishWording | Devs.Samwich, EquicordDevs.WKoA | - | Maltbird plugin: `polish-wording` | Tweaks your messages to make them look nicer and have better grammar. See settings |
 | `equicordplugins/writeUpperCase` | `WriteUpperCase` | WriteUpperCase | Devs.Samwich, EquicordDevs.KrystalSkull | - | Maltbird plugin: `write-upper-case` | Changes the first Letter of each Sentence in Message Inputs to Uppercase |
+| `testcordplugins/abreviation` | `Abbreviation` | Abbreviation | TestcordDevs.x2b | - | Maltbird plugin: `abreviation` | Automatically transforms abbreviations into full text when sending messages |
 | `testcordplugins/annoiler` | `Annoiler` | Annoiler | TestcordDevs.x2b | /annoil | Maltbird plugin: `annoiler` | Makes you send messages with spoilers around every single character. Originally made by Kyza for Powercord, Usage: /annoil |
 | `testcordplugins/autoVaporwave` | `AutoVaporwave` | AutoVaporwave | Sharp | - | Maltbird plugin: `auto-vaporwave` | Turn every message you send into ｆｕｌｌｗｉｄｔｈ text automatically. |
 | `testcordplugins/boldText` | `BoldText` | BoldText | Sharp | /bold | Maltbird plugin: `bold-text` | /bold turns your message into 𝐮𝐧𝐢𝐜𝐨𝐝𝐞 bold (works where markdown can't). |
 | `testcordplugins/Bookmarks` | `Bookmarks` | Bookmarks | TestcordDevs.sirphantom89 | - | Maltbird plugin: `bookmarks` | Privately bookmark messages (beyond Discord's 50-pin limit) with a hover button, then view and jump to them from the Testcord menu in the header. |
 | `testcordplugins/chatGPT` | `ChatGPT` | ChatGPT | TestcordDevs.x2b | /chatgpt, /chatgpt-info | Maltbird plugin: `chatgpt` | Allows using ChatGPT directly in Discord with configurable settings |
+| `testcordplugins/ChineseWhispers` | `ChineseWhispers` | ChineseWhispers | TestcordDevs.x2b | - | Maltbird plugin: `chinese-whispers` | Translate plugin but 20x more funny |
 | `testcordplugins/ClanSwitcher` | `ClanSwitcher` | ClanSwitcher | - | - | Maltbird plugin: `clan-switcher` | Automatically switches discord clantags |
 | `testcordplugins/clapText` | `ClapText` | ClapText | Sharp | /clap | Maltbird plugin: `clap-text` | Adds /clap to 👏 put 👏 claps 👏 between 👏 your 👏 words. |
 | `testcordplugins/define` | `Define` | Define | Sharp | /define | Maltbird plugin: `define` | /define looks up a word's dictionary definition (sent only to you). |
+| `testcordplugins/embedBuilder` | `EmbedBuilder` | EmbedBuilder | Mifu, TestcordDevs.LOSTSTR | /embedbuild, /embedfield | Maltbird plugin: `embed-builder` | Generate embed JSON quickly for use with webhooks or bots. |
 | `testcordplugins/embeddedURLs` | `EmbeddedURLs` | EmbeddedURLs | Dadian1 | - | Maltbird plugin: `embedded-urls` | Turns plain social links into embeddable URLs so posts and videos are fully viewable in Discord instead of forcing users to open the external site. |
+| `testcordplugins/FakeIndicators` | `FakeIndicators` | FakeIndicators | - | - | Maltbird plugin: `fake-indicators` | Placeholder plugin scaffold for fake indicators. |
 | `testcordplugins/Freaky` | `Freaky` | Freaky | TestcordDevs.x2b | /freakytransform | Maltbird plugin: `freaky` | freaky. |
 | `testcordplugins/grammar` | `Grammar` | Grammar | TestcordDevs.x2b | - | Maltbird plugin: `grammar` | Tweaks your messages to make them look nicer and have better grammar |
 | `testcordplugins/grammarFix` | `GrammarFix` | GrammarFix | TestcordDevs.x2b | - | Maltbird plugin: `grammar-fix` | Automatic punctuation, capitalization and word replacement |
 | `testcordplugins/leetText` | `LeetText` | LeetText | Sharp | /leet | Maltbird plugin: `leet-text` | /leet rewrites your message in 1337 5p34k. |
 | `testcordplugins/MessageReminders` | `MessageReminders` | MessageReminders | TestcordDevs.sirphantom89 | - | Maltbird plugin: `message-reminders` | Right-click a message to be reminded about it later. A notification brings you right back to it. |
+| `testcordplugins/nyaaa` | `Nyaaa` | Nyaaa | TestcordDevs.x2b | /nyaaa | Maltbird plugin: `nyaaa` | Tuwrns nyur messages into kawaii uwu nya speak, wif faces wike (>~<) spwinkwed in. Send !atwas anywewe fur a Japanyese nyame wike atwas-chan~ |
+| `testcordplugins/OpSec-Illegalcord` | `OpSec` | OpSec | Solace, irritably | - | Maltbird plugin: `opsec` | Autocorrect for English & Italian - Toggle each language in settings (contractions, punctuation, accents) |
 | `testcordplugins/pollMaker` | `PollMaker` | PollMaker | Dann | /poll | Maltbird plugin: `poll-maker` | /poll formats a quick poll. Use: question \| option \| option ... |
+| `testcordplugins/safeNumbers` | `SafeNumbers` | SafeNumbers | TestcordDevs.x2b | - | Maltbird plugin: `safe-numbers` | replace numbers in ur messages with a similiar math char shi so discord cant touch yo ass and ban for under. hope yall enjoy |
 | `testcordplugins/shipCalc` | `ShipCalc` | ShipCalc | Sharp | /ship | Maltbird plugin: `ship-calc` | /ship rates the love between two people. |
 | `testcordplugins/smallCaps` | `SmallCaps` | SmallCaps | Sharp | /smallcaps | Maltbird plugin: `small-caps` | /smallcaps writes your message in ꜱᴍᴀʟʟ ᴄᴀᴘꜱ. |
 | `testcordplugins/spaceOut` | `SpaceOut` | SpaceOut | Sharp | /spaceout | Maltbird plugin: `space-out` | /spaceout p u t s s p a c e s between every letter. |
 | `testcordplugins/starify` | `Starify` | Starify | Sharp | /starify | Maltbird plugin: `starify` | Adds /starify to wrap your message in sparkles ｡ﾟ☆. |
 | `testcordplugins/vaporwaveText` | `VaporwaveText` | VaporwaveText | Sharp | /vaporwave | Maltbird plugin: `vaporwave-text` | Adds /vaporwave to turn your message into ａｅｓｔｈｅｔｉｃ fullwidth text. |
 | `testcordplugins/vibeCheck` | `VibeCheck` | VibeCheck | Sharp | /vibe | Maltbird plugin: `vibe-check` | Adds /vibe to drop a random vaporwave mood into chat. |
+| `testcordplugins/Wakatime` | `Wakatime` | Wakatime | Neon, thororen | - | Maltbird plugin: `wakatime` | Fully automatic code stats via WakaTime (opt-in with your own API key) |
 | `testcordplugins/wikiLookup` | `WikiLookup` | WikiLookup | Sharp | /wiki | Maltbird plugin: `wiki-lookup` | /wiki pulls a short Wikipedia summary for anything (sent only to you). |
 | `testcordplugins/wordCount` | `WordCount` | WordCount | TestcordDevs.x2b | - | Maltbird plugin: `word-count` | Shows the word count of a message below it |
 
@@ -108,12 +126,6 @@ MaltCord ships plugin folders in `src/plugins`, `src/equicordplugins` and `src/t
 | Source | Plugin id | Name | Author(s) | Commands | Reason / signals | Description |
 |---|---|---|---|---|---|---|
 | `plugins/clearURLs` | `ClearURLs` | ClearURLs | Devs.adryd, Devs.thororen | - | Existing Maltbird plugin covers this: `clear-urls` | Automatically removes tracking elements from URLs you send |
-
-## Candidate (no webpack, React, JSX or DOM found) (1)
-
-| Source | Plugin id | Name | Author(s) | Commands | Reason / signals | Description |
-|---|---|---|---|---|---|---|
-| `testcordplugins/ChineseWhispers` | `ChineseWhispers` | ChineseWhispers | TestcordDevs.x2b | - | message hook, fetch, settings | Translate plugin but 20x more funny |
 
 ## CSS-only in MaltCord; needs a Phoenix theme rewrite (9)
 
@@ -948,33 +960,25 @@ MaltCord ships plugin folders in `src/plugins`, `src/equicordplugins` and `src/t
 | `testcordplugins/ZeroWidthSanitizer` | `ZeroWidthSanitizer` | ZeroWidthSanitizer | Irritably | - | webpack/patcher, message hook, settings | Removes invisible zero-width characters from messages to prevent fingerprinting and tracking |
 | `testcordplugins/ZIPplus` | `ZIP+` | ZIP+ | EquicordDevs.justjxke, EquicordDevs.SSnowly, EquicordDevs.benjii | - | webpack/patcher, React/JSX, DOM, Electron/native, fetch, settings | Preview and navigate inside zip files, plus auto-zip uploads. |
 
-## Blocked on React UI (24)
+## Blocked on React UI (16)
 
 | Source | Plugin id | Name | Author(s) | Commands | Reason / signals | Description |
 |---|---|---|---|---|---|---|
 | `plugins/fixSpotifyEmbeds.desktop` | `FixSpotifyEmbeds` | FixSpotifyEmbeds | Devs.Ven | - | React/JSX, DOM, Electron/native, settings | Fixes spotify embeds being incredibly loud by letting you customise the volume |
-| `equicordplugins/googleThat` | `GoogleThat` | GoogleThat | Devs.Samwich, EquicordDevs.KrystalSkull | /googlethat | React/JSX, commands, settings | Adds a command to send a internet search link |
 | `equicordplugins/steamStatusSync` | `SteamStatusSync` | SteamStatusSync | Devs.niko | - | React/JSX, settings | Sync your status to Steam! (Online, Away, Invisible, or Offline.) |
-| `testcordplugins/abreviation` | `Abbreviation` | Abbreviation | TestcordDevs.x2b | - | React/JSX, DOM, message hook, settings | Automatically transforms abbreviations into full text when sending messages |
 | `testcordplugins/doubleEmoji` | `DoubleEmoji` | DoubleEmoji | Nightcord | - | React/JSX, DOM | Keeps the emoji picker open on click and highlights selected emojis with a blue border. |
-| `testcordplugins/embedBuilder` | `EmbedBuilder` | EmbedBuilder | Mifu, TestcordDevs.LOSTSTR | /embedbuild, /embedfield | React/JSX, commands, settings | Generate embed JSON quickly for use with webhooks or bots. |
-| `testcordplugins/FakeIndicators` | `FakeIndicators` | FakeIndicators | - | - | React/JSX | Placeholder plugin scaffold for fake indicators. |
 | `testcordplugins/fastPing` | `FastPing` | FastPing | Unknown | - | React/JSX, DOM, settings | Double-click a user ID you just typed in the chat box to instantly turn it into a <@mention>. |
 | `testcordplugins/HasStrip` | `HasStrip` | HasStrip | TestcordDevs.DavidHiFi | - | React/JSX, DOM | Removes :has() stylesheet rules to reduce style recalculation cost, with visual tradeoffs. |
 | `testcordplugins/hevcFallback.desktop` | `HEVCFallback` | HEVCFallback | TestcordDevs.x2b | - | React/JSX, DOM, Electron/native, fetch | Converts H.265/HEVC attachments to H.264 with ffmpeg so videos that Electron cannot decode still play inline. |
 | `testcordplugins/HideSidebarTabs` | `HideSidebarTabs` | HideSidebarTabs | fagner | - | React/JSX, DOM, settings | Hides the Friends/Library/Nitro Home/Shop/Quests links in the DM sidebar; toggle from a top-bar button. Friends & Message Requests still show when they have a notification badge. |
 | `testcordplugins/HideSuggestedChannels` | `HideSuggestedChannels` | HideSuggestedChannels | TestcordDevs.Aviv | - | React/JSX, DOM | Automatically dismisses the "Suggested" channels section |
 | `testcordplugins/LivingAccent` | `LivingAccent` | LivingAccent | TestcordDevs.sirphantom89 | - | React/JSX, DOM, fetch, settings | Testcord's accent colour follows the album art of whatever you are playing on Spotify. |
-| `testcordplugins/nyaaa` | `Nyaaa` | Nyaaa | TestcordDevs.x2b | /nyaaa | React/JSX, commands, message hook, settings | Tuwrns nyur messages into kawaii uwu nya speak, wif faces wike (>~<) spwinkwed in. Send !atwas anywewe fur a Japanyese nyame wike atwas-chan~ |
 | `testcordplugins/obsRemoteControl` | `OBS Remote Control` | OBS Remote Control | FawazT | - | React/JSX, DOM, Electron/native, settings | Control OBS from Discord using websockets. |
-| `testcordplugins/OpSec-Illegalcord` | `OpSec` | OpSec | Solace, irritably | - | React/JSX, DOM, message hook, settings | Autocorrect for English & Italian - Toggle each language in settings (contractions, punctuation, accents) |
 | `testcordplugins/Personify` | `Personify` | Personify | TestcordDevs.x2b | - | React/JSX, message hook, settings | Rewrite outgoing messages using a configurable AI persona. |
-| `testcordplugins/safeNumbers` | `SafeNumbers` | SafeNumbers | TestcordDevs.x2b | - | React/JSX, message hook, settings | replace numbers in ur messages with a similiar math char shi so discord cant touch yo ass and ban for under. hope yall enjoy |
 | `testcordplugins/sillyMaxwell` | `Maxwell :3` | Maxwell :3 | TestcordDevs.x2b, TestcordDevs.nnenaza | - | React/JSX, DOM, settings | Silly Silly Silly |
 | `testcordplugins/tsunderetalk` | `TsundereTalk` | TsundereTalk | TestcordDevs.x2b | - | React/JSX, message hook, settings | Rewrites your outgoing messages into a cute tsundere style using TestcordAI. |
 | `testcordplugins/userAreaTweaks` | `UserAreaTweaks` | UserAreaTweaks | Nightcord | - | React/JSX, DOM | Creates an elegant floating dock for Testcord plugins using pure CSS, preventing overlap and crashes. |
 | `testcordplugins/Vimium` | `Vimium` | Vimium | TestcordDevs.sirphantom89 | - | React/JSX, DOM, settings | Vimium-like keyboard navigation: press f to overlay letter hints on every clickable element, j/k to scroll, h/l to move between channels. |
-| `testcordplugins/Wakatime` | `Wakatime` | Wakatime | Neon, thororen | - | React/JSX, Electron/native, fetch, settings | Fully automatic code stats via WakaTime (opt-in with your own API key) |
 | `testcordplugins/webRtcLeakPrevent` | `WebRTCLeakPrevent` | WebRTCLeakPrevent | Irritably | - | React/JSX, DOM, settings | Prevents WebRTC IP leaks by forcing ICE policy to relay-only mode. Blocks Discord from exposing your real IP address during voice calls. |
 
 ## Blocked on DOM, Electron or native APIs (20)
