@@ -48,7 +48,12 @@
     "testcordplugins/nyaaa": "nyaaa",
     "testcordplugins/abreviation": "abreviation",
     "testcordplugins/ChineseWhispers": "chinese-whispers",
-    "testcordplugins/OpSec-Illegalcord": "opsec"
+    "testcordplugins/OpSec-Illegalcord": "opsec",
+    "testcordplugins/Personify": "personify",
+    "testcordplugins/tsunderetalk": "tsundere-talk",
+    "testcordplugins/eval": "eval",
+    "equicordplugins/steamStatusSync": "steam-status-sync",
+    "testcordplugins/sentfrommyuname": "sent-from-my-uname"
   },
   "upstreamEquivalents": {
     "plugins/clearURLs": "clear-urls"
@@ -69,14 +74,14 @@
       "Betterdiscordplugins": 4
     },
     "byStatus": {
-      "ported": 34,
+      "ported": 39,
       "upstream-equivalent": 1,
       "candidate-pure": 0,
       "needs-theme-rewrite": 9,
       "needs-triage": 0,
       "blocked-webpack": 814,
-      "blocked-react": 16,
-      "blocked-dom-native": 20,
+      "blocked-react": 13,
+      "blocked-dom-native": 18,
       "unparsed": 3,
       "internal": 5
     }
@@ -323,6 +328,58 @@
       },
       "status": "ported",
       "port": "polish-wording"
+    },
+    {
+      "key": "equicordplugins/steamStatusSync",
+      "set": "equicordplugins",
+      "dir": "steamStatusSync",
+      "entry": "src/equicordplugins/steamStatusSync/index.tsx",
+      "files": 2,
+      "lines": 114,
+      "internal": false,
+      "id": "SteamStatusSync",
+      "name": "SteamStatusSync",
+      "description": "Sync your status to Steam! (Online, Away, Invisible, or Offline.)",
+      "tags": [
+        "Activity",
+        "Appearance",
+        "Customisation"
+      ],
+      "dependencies": [],
+      "authors": [
+        "Devs.niko"
+      ],
+      "commands": [],
+      "keys": [
+        "id",
+        "name",
+        "description",
+        "tags",
+        "authors",
+        "settings",
+        "flux"
+      ],
+      "parseError": null,
+      "flags": {
+        "jsx": true,
+        "react": false,
+        "webpack": false,
+        "patches": false,
+        "dom": false,
+        "native": false,
+        "styleOnly": false,
+        "commands": false,
+        "settings": true,
+        "messageHook": false,
+        "fetchApi": false,
+        "imports": [
+          "@api/Settings",
+          "@utils/constants",
+          "@utils/types"
+        ]
+      },
+      "status": "ported",
+      "port": "steam-status-sync"
     },
     {
       "key": "equicordplugins/writeUpperCase",
@@ -1043,6 +1100,63 @@
       "port": "embedded-urls"
     },
     {
+      "key": "testcordplugins/eval",
+      "set": "testcordplugins",
+      "dir": "eval",
+      "entry": "src/testcordplugins/eval/index.ts",
+      "files": 3,
+      "lines": 187,
+      "internal": false,
+      "id": "Eval",
+      "name": "Eval",
+      "description": "Adds a slash command to run JavaScript on your own client",
+      "tags": [
+        "Developers",
+        "Console"
+      ],
+      "dependencies": [],
+      "authors": [
+        "TestcordDevs.x2b"
+      ],
+      "commands": [
+        "eval",
+        "native-eval"
+      ],
+      "keys": [
+        "id",
+        "name",
+        "description",
+        "tags",
+        "authors",
+        "commands"
+      ],
+      "parseError": null,
+      "flags": {
+        "jsx": false,
+        "react": false,
+        "webpack": false,
+        "patches": false,
+        "dom": false,
+        "native": true,
+        "styleOnly": false,
+        "commands": true,
+        "settings": false,
+        "messageHook": false,
+        "fetchApi": false,
+        "imports": [
+          "@api/Commands",
+          "@utils/constants",
+          "@utils/discord",
+          "@utils/types",
+          "./shared",
+          "./native",
+          "electron"
+        ]
+      },
+      "status": "ported",
+      "port": "eval"
+    },
+    {
       "key": "testcordplugins/FakeIndicators",
       "set": "testcordplugins",
       "dir": "FakeIndicators",
@@ -1475,6 +1589,61 @@
       "port": "opsec"
     },
     {
+      "key": "testcordplugins/Personify",
+      "set": "testcordplugins",
+      "dir": "Personify",
+      "entry": "src/testcordplugins/Personify/index.tsx",
+      "files": 1,
+      "lines": 71,
+      "internal": false,
+      "id": "Personify",
+      "name": "Personify",
+      "description": "Rewrite outgoing messages using a configurable AI persona.",
+      "tags": [
+        "Chat",
+        "Fun"
+      ],
+      "dependencies": [
+        "MessageEventsAPI"
+      ],
+      "authors": [
+        "TestcordDevs.x2b"
+      ],
+      "commands": [],
+      "keys": [
+        "name",
+        "description",
+        "authors",
+        "tags",
+        "dependencies",
+        "enabledByDefault",
+        "settings",
+        "onBeforeMessageSend"
+      ],
+      "parseError": null,
+      "flags": {
+        "jsx": true,
+        "react": false,
+        "webpack": false,
+        "patches": false,
+        "dom": false,
+        "native": false,
+        "styleOnly": false,
+        "commands": false,
+        "settings": true,
+        "messageHook": true,
+        "fetchApi": false,
+        "imports": [
+          "@api/Settings",
+          "@utils/constants",
+          "@utils/types",
+          "../../testcordplugins/TestcordAI/aiProvider"
+        ]
+      },
+      "status": "ported",
+      "port": "personify"
+    },
+    {
       "key": "testcordplugins/pollMaker",
       "set": "testcordplugins",
       "dir": "pollMaker",
@@ -1586,6 +1755,61 @@
       },
       "status": "ported",
       "port": "safe-numbers"
+    },
+    {
+      "key": "testcordplugins/sentfrommyuname",
+      "set": "testcordplugins",
+      "dir": "sentfrommyuname",
+      "entry": "src/testcordplugins/sentfrommyuname/index.ts",
+      "files": 2,
+      "lines": 108,
+      "internal": false,
+      "id": "SentFromMyUname",
+      "name": "SentFromMyUname",
+      "description": "Sign every message you send with your uname or user agent",
+      "tags": [
+        "Chat",
+        "Customisation"
+      ],
+      "dependencies": [],
+      "authors": [
+        "TestcordDevs.x2b"
+      ],
+      "commands": [],
+      "keys": [
+        "id",
+        "name",
+        "description",
+        "tags",
+        "authors",
+        "settings",
+        "onBeforeMessageSend",
+        "stop"
+      ],
+      "parseError": null,
+      "flags": {
+        "jsx": false,
+        "react": false,
+        "webpack": false,
+        "patches": false,
+        "dom": true,
+        "native": true,
+        "styleOnly": false,
+        "commands": false,
+        "settings": true,
+        "messageHook": true,
+        "fetchApi": false,
+        "imports": [
+          "@api/Settings",
+          "@utils/constants",
+          "@utils/types",
+          "./native",
+          "child_process",
+          "os"
+        ]
+      },
+      "status": "ported",
+      "port": "sent-from-my-uname"
     },
     {
       "key": "testcordplugins/shipCalc",
@@ -1799,6 +2023,67 @@
       },
       "status": "ported",
       "port": "starify"
+    },
+    {
+      "key": "testcordplugins/tsunderetalk",
+      "set": "testcordplugins",
+      "dir": "tsunderetalk",
+      "entry": "src/testcordplugins/tsunderetalk/index.tsx",
+      "files": 1,
+      "lines": 146,
+      "internal": false,
+      "id": "TsundereTalk",
+      "name": "TsundereTalk",
+      "description": "Rewrites your outgoing messages into a cute tsundere style using TestcordAI.",
+      "tags": [
+        "Chat",
+        "Fun",
+        "Nightcord"
+      ],
+      "dependencies": [
+        "MessageEventsAPI",
+        "HeaderBarAPI"
+      ],
+      "authors": [
+        "TestcordDevs.x2b"
+      ],
+      "commands": [],
+      "keys": [
+        "id",
+        "name",
+        "description",
+        "authors",
+        "tags",
+        "dependencies",
+        "settings",
+        "headerBarButton",
+        "onBeforeMessageSend"
+      ],
+      "parseError": null,
+      "flags": {
+        "jsx": true,
+        "react": false,
+        "webpack": false,
+        "patches": false,
+        "dom": false,
+        "native": false,
+        "styleOnly": false,
+        "commands": false,
+        "settings": true,
+        "messageHook": true,
+        "fetchApi": false,
+        "imports": [
+          "@api/HeaderBar",
+          "@api/Settings",
+          "@components/ErrorBoundary",
+          "@utils/constants",
+          "@utils/Logger",
+          "@utils/types",
+          "../TestcordAI/aiProvider"
+        ]
+      },
+      "status": "ported",
+      "port": "tsundere-talk"
     },
     {
       "key": "testcordplugins/vaporwaveText",
@@ -54827,58 +55112,6 @@
       "port": null
     },
     {
-      "key": "equicordplugins/steamStatusSync",
-      "set": "equicordplugins",
-      "dir": "steamStatusSync",
-      "entry": "src/equicordplugins/steamStatusSync/index.tsx",
-      "files": 2,
-      "lines": 114,
-      "internal": false,
-      "id": "SteamStatusSync",
-      "name": "SteamStatusSync",
-      "description": "Sync your status to Steam! (Online, Away, Invisible, or Offline.)",
-      "tags": [
-        "Activity",
-        "Appearance",
-        "Customisation"
-      ],
-      "dependencies": [],
-      "authors": [
-        "Devs.niko"
-      ],
-      "commands": [],
-      "keys": [
-        "id",
-        "name",
-        "description",
-        "tags",
-        "authors",
-        "settings",
-        "flux"
-      ],
-      "parseError": null,
-      "flags": {
-        "jsx": true,
-        "react": false,
-        "webpack": false,
-        "patches": false,
-        "dom": false,
-        "native": false,
-        "styleOnly": false,
-        "commands": false,
-        "settings": true,
-        "messageHook": false,
-        "fetchApi": false,
-        "imports": [
-          "@api/Settings",
-          "@utils/constants",
-          "@utils/types"
-        ]
-      },
-      "status": "blocked-react",
-      "port": null
-    },
-    {
       "key": "testcordplugins/doubleEmoji",
       "set": "testcordplugins",
       "dir": "doubleEmoji",
@@ -55316,61 +55549,6 @@
       "port": null
     },
     {
-      "key": "testcordplugins/Personify",
-      "set": "testcordplugins",
-      "dir": "Personify",
-      "entry": "src/testcordplugins/Personify/index.tsx",
-      "files": 1,
-      "lines": 71,
-      "internal": false,
-      "id": "Personify",
-      "name": "Personify",
-      "description": "Rewrite outgoing messages using a configurable AI persona.",
-      "tags": [
-        "Chat",
-        "Fun"
-      ],
-      "dependencies": [
-        "MessageEventsAPI"
-      ],
-      "authors": [
-        "TestcordDevs.x2b"
-      ],
-      "commands": [],
-      "keys": [
-        "name",
-        "description",
-        "authors",
-        "tags",
-        "dependencies",
-        "enabledByDefault",
-        "settings",
-        "onBeforeMessageSend"
-      ],
-      "parseError": null,
-      "flags": {
-        "jsx": true,
-        "react": false,
-        "webpack": false,
-        "patches": false,
-        "dom": false,
-        "native": false,
-        "styleOnly": false,
-        "commands": false,
-        "settings": true,
-        "messageHook": true,
-        "fetchApi": false,
-        "imports": [
-          "@api/Settings",
-          "@utils/constants",
-          "@utils/types",
-          "../../testcordplugins/TestcordAI/aiProvider"
-        ]
-      },
-      "status": "blocked-react",
-      "port": null
-    },
-    {
       "key": "testcordplugins/sillyMaxwell",
       "set": "testcordplugins",
       "dir": "sillyMaxwell",
@@ -55423,67 +55601,6 @@
           "@utils/types",
           "./settings",
           "@api/Settings"
-        ]
-      },
-      "status": "blocked-react",
-      "port": null
-    },
-    {
-      "key": "testcordplugins/tsunderetalk",
-      "set": "testcordplugins",
-      "dir": "tsunderetalk",
-      "entry": "src/testcordplugins/tsunderetalk/index.tsx",
-      "files": 1,
-      "lines": 146,
-      "internal": false,
-      "id": "TsundereTalk",
-      "name": "TsundereTalk",
-      "description": "Rewrites your outgoing messages into a cute tsundere style using TestcordAI.",
-      "tags": [
-        "Chat",
-        "Fun",
-        "Nightcord"
-      ],
-      "dependencies": [
-        "MessageEventsAPI",
-        "HeaderBarAPI"
-      ],
-      "authors": [
-        "TestcordDevs.x2b"
-      ],
-      "commands": [],
-      "keys": [
-        "id",
-        "name",
-        "description",
-        "authors",
-        "tags",
-        "dependencies",
-        "settings",
-        "headerBarButton",
-        "onBeforeMessageSend"
-      ],
-      "parseError": null,
-      "flags": {
-        "jsx": true,
-        "react": false,
-        "webpack": false,
-        "patches": false,
-        "dom": false,
-        "native": false,
-        "styleOnly": false,
-        "commands": false,
-        "settings": true,
-        "messageHook": true,
-        "fetchApi": false,
-        "imports": [
-          "@api/HeaderBar",
-          "@api/Settings",
-          "@components/ErrorBoundary",
-          "@utils/constants",
-          "@utils/Logger",
-          "@utils/types",
-          "../TestcordAI/aiProvider"
         ]
       },
       "status": "blocked-react",
@@ -56431,63 +56548,6 @@
       "port": null
     },
     {
-      "key": "testcordplugins/eval",
-      "set": "testcordplugins",
-      "dir": "eval",
-      "entry": "src/testcordplugins/eval/index.ts",
-      "files": 3,
-      "lines": 187,
-      "internal": false,
-      "id": "Eval",
-      "name": "Eval",
-      "description": "Adds a slash command to run JavaScript on your own client",
-      "tags": [
-        "Developers",
-        "Console"
-      ],
-      "dependencies": [],
-      "authors": [
-        "TestcordDevs.x2b"
-      ],
-      "commands": [
-        "eval",
-        "native-eval"
-      ],
-      "keys": [
-        "id",
-        "name",
-        "description",
-        "tags",
-        "authors",
-        "commands"
-      ],
-      "parseError": null,
-      "flags": {
-        "jsx": false,
-        "react": false,
-        "webpack": false,
-        "patches": false,
-        "dom": false,
-        "native": true,
-        "styleOnly": false,
-        "commands": true,
-        "settings": false,
-        "messageHook": false,
-        "fetchApi": false,
-        "imports": [
-          "@api/Commands",
-          "@utils/constants",
-          "@utils/discord",
-          "@utils/types",
-          "./shared",
-          "./native",
-          "electron"
-        ]
-      },
-      "status": "blocked-dom-native",
-      "port": null
-    },
-    {
       "key": "testcordplugins/gridFloor",
       "set": "testcordplugins",
       "dir": "gridFloor",
@@ -56635,61 +56695,6 @@
         "fetchApi": false,
         "imports": [
           "@utils/types"
-        ]
-      },
-      "status": "blocked-dom-native",
-      "port": null
-    },
-    {
-      "key": "testcordplugins/sentfrommyuname",
-      "set": "testcordplugins",
-      "dir": "sentfrommyuname",
-      "entry": "src/testcordplugins/sentfrommyuname/index.ts",
-      "files": 2,
-      "lines": 108,
-      "internal": false,
-      "id": "SentFromMyUname",
-      "name": "SentFromMyUname",
-      "description": "Sign every message you send with your uname or user agent",
-      "tags": [
-        "Chat",
-        "Customisation"
-      ],
-      "dependencies": [],
-      "authors": [
-        "TestcordDevs.x2b"
-      ],
-      "commands": [],
-      "keys": [
-        "id",
-        "name",
-        "description",
-        "tags",
-        "authors",
-        "settings",
-        "onBeforeMessageSend",
-        "stop"
-      ],
-      "parseError": null,
-      "flags": {
-        "jsx": false,
-        "react": false,
-        "webpack": false,
-        "patches": false,
-        "dom": true,
-        "native": true,
-        "styleOnly": false,
-        "commands": false,
-        "settings": true,
-        "messageHook": true,
-        "fetchApi": false,
-        "imports": [
-          "@api/Settings",
-          "@utils/constants",
-          "@utils/types",
-          "./native",
-          "child_process",
-          "os"
         ]
       },
       "status": "blocked-dom-native",

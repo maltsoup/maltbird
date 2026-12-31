@@ -32,6 +32,38 @@ Maltbird keeps Sunbird's client modification and plugin platform for Discord Pho
 | [`clap-text`](plugins/clap-text) | `src/testcordplugins/clapText` | `/clap` puts claps between the words of your message |
 | [`small-caps`](plugins/small-caps) | `src/testcordplugins/smallCaps` | `/smallcaps` writes your message in small caps |
 | [`vaporwave-text`](plugins/vaporwave-text) | `src/testcordplugins/vaporwaveText` | `/vaporwave` turns your message into fullwidth text |
+| [`space-out`](plugins/space-out) | `src/testcordplugins/spaceOut` | `/spaceout` puts a space between every character |
+| [`starify`](plugins/starify) | `src/testcordplugins/starify` | `/starify` wraps your message in sparkles |
+| [`leet-text`](plugins/leet-text) | `src/testcordplugins/leetText` | `/leet` rewrites your message in leetspeak |
+| [`annoiler`](plugins/annoiler) | `src/testcordplugins/annoiler` | `/annoil` wraps every character in spoiler tags |
+| [`vibe-check`](plugins/vibe-check) | `src/testcordplugins/vibeCheck` | `/vibe` drops a random vaporwave mood into chat |
+| [`poll-maker`](plugins/poll-maker) | `src/testcordplugins/pollMaker` | `/poll` formats a quick poll from a question and options |
+| [`ship-calc`](plugins/ship-calc) | `src/testcordplugins/shipCalc` | `/ship` rates the love between two people |
+| [`freaky`](plugins/freaky) | `src/testcordplugins/Freaky` | `/freakytransform` rewrites your message in freaky cursive |
+| [`wiki-lookup`](plugins/wiki-lookup) | `src/testcordplugins/wikiLookup` | `/wiki` shows a short Wikipedia summary only to you |
+| [`define`](plugins/define) | `src/testcordplugins/define` | `/define` looks up a definition and shows it only to you |
+| [`auto-vaporwave`](plugins/auto-vaporwave) | `src/testcordplugins/autoVaporwave` | Turns every message you send into fullwidth text |
+| [`embedded-urls`](plugins/embedded-urls) | `src/testcordplugins/embeddedURLs` | Turns plain social links into embeddable URLs |
+| [`grammar`](plugins/grammar) | `src/testcordplugins/grammar` | Capitalises sentences and restores apostrophes in outgoing messages |
+| [`write-upper-case`](plugins/write-upper-case) | `src/equicordplugins/writeUpperCase` | Changes the first letter of each sentence to uppercase |
+| [`grammar-fix`](plugins/grammar-fix) | `src/testcordplugins/grammarFix` | Fixes punctuation, capitalization and words from a fetched dictionary |
+| [`polish-wording`](plugins/polish-wording) | `src/equicordplugins/polishWording` | Adds apostrophes, contractions, capitalization and punctuation |
+| [`chatgpt`](plugins/chatgpt) | `src/testcordplugins/chatGPT` | `/chatgpt` and `/chatgpt-info` using your own OpenAI API key |
+| [`clan-switcher`](plugins/clan-switcher) | `src/testcordplugins/ClanSwitcher` | Cycles your Discord clan tag between configured guilds |
+| [`google-that`](plugins/google-that) | `src/equicordplugins/googleThat` | `/googlethat` builds a search link for the engine you pick |
+| [`embed-builder`](plugins/embed-builder) | `src/testcordplugins/embedBuilder` | `/embedbuild` and `/embedfield` generate embed JSON |
+| [`fake-indicators`](plugins/fake-indicators) | `src/testcordplugins/FakeIndicators` | Empty placeholder scaffold with no behavior, matching upstream |
+| [`wakatime`](plugins/wakatime) | `src/testcordplugins/Wakatime` | Sends WakaTime heartbeats with your own API key (off by default) |
+| [`safe-numbers`](plugins/safe-numbers) | `src/testcordplugins/safeNumbers` | Replaces numbers with mathematical sans-serif digits in sends and edits |
+| [`nyaaa`](plugins/nyaaa) | `src/testcordplugins/nyaaa` | Turns messages into kawaii nya speak with faces, tildes and name commands |
+| [`abreviation`](plugins/abreviation) | `src/testcordplugins/abreviation` | Expands configured abbreviations as you send |
+| [`chinese-whispers`](plugins/chinese-whispers) | `src/testcordplugins/ChineseWhispers` | Translates a message through a chain of languages for comedic effect |
+| [`opsec`](plugins/opsec) | `src/testcordplugins/OpSec-Illegalcord` | English and Italian autocorrect for outgoing messages |
+| [`personify`](plugins/personify) | `src/testcordplugins/Personify` | Rewrites outgoing messages with an AI persona (off by default) |
+| [`tsundere-talk`](plugins/tsundere-talk) | `src/testcordplugins/tsunderetalk` | Rewrites outgoing messages in a cute tsundere style, with a header toggle |
+| [`eval`](plugins/eval) | `src/testcordplugins/eval` | Adds `/eval` to run JavaScript in your own client |
+| [`sent-from-my-uname`](plugins/sent-from-my-uname) | `src/testcordplugins/sentfrommyuname` | Signs messages with your Phoenix platform, with a `nouname ` escape and channel whitelist |
+| [`steam-status-sync`](plugins/steam-status-sync) | `src/equicordplugins/steamStatusSync` | Opens Steam status links when your Discord status changes (desktop) |
 
 They are TypeScript plugins under `plugins/<name>/src/index.ts` with metadata in `manifest.ts`. `web/tools/bundle-plugins.ts` bundles them into single-file `web/plugins/<name>.js` QuickJS bundles and lists them in the same `index.json` and `version.json` as the Rust/WASM plugins, so the site catalog, updates and the desktop dev loop treat them like any other plugin. Porting notes and license provenance are in [`docs/maltcord/PROVENANCE.md`](docs/maltcord/PROVENANCE.md).
 
@@ -40,7 +72,7 @@ They are TypeScript plugins under `plugins/<name>/src/index.ts` with metadata in
 There are no prebuilt Maltbird binaries. To try it:
 
 - **Desktop dev loop (Windows):** install the toolchain from [Building from source](#building-from-source), put `esbuild` on `PATH`, then run `.\scripts\dev.ps1 -Desktop`. It builds the loader, bundles the plugins and starts Discord through the dev injector.
-- **Rebuild just the plugins:** `node web/tools/bundle-plugins.ts` (set `ESBUILD` to `esbuild`'s path if it is not on `PATH`). The MaltCord plugins also bundle alone in a few seconds: `node web/tools/bundle-plugins.ts --out <dir> bookmarks message-reminders word-count bold-text clap-text small-caps vaporwave-text`.
+- **Rebuild just the plugins:** `node web/tools/bundle-plugins.ts` (set `ESBUILD` to `esbuild`'s path if it is not on `PATH`). The MaltCord plugins also bundle alone in a few seconds: `node web/tools/bundle-plugins.ts --out <dir> bookmarks personify steam-status-sync` (add any other plugin names from the table above).
 - **Use the plugins in an existing Sunbird install:** open Settings → Sunbird → Plugins (Settings → Maltbird → Plugins in a fork build), press **+ File** and pick a bundled `.js` file, or host it over HTTPS and use **+ URL**. On a phone, paste the HTTPS link into the install field on the plugins page.
 - **Check the ports without Discord:** the bundled plugins run in Node with a mocked `phoenix` object; see [`docs/maltcord/PROVENANCE.md`](docs/maltcord/PROVENANCE.md) for what was exercised.
 
@@ -108,6 +140,38 @@ The bundled plugins live in [`plugins/`](plugins/). CI packs the Rust plugins in
 | [`clap-text`](plugins/clap-text) | `/clap` puts claps between the words of your message |
 | [`small-caps`](plugins/small-caps) | `/smallcaps` writes your message in small caps |
 | [`vaporwave-text`](plugins/vaporwave-text) | `/vaporwave` turns your message into fullwidth text |
+| [`space-out`](plugins/space-out) | `/spaceout` puts a space between every character |
+| [`starify`](plugins/starify) | `/starify` wraps your message in sparkles |
+| [`leet-text`](plugins/leet-text) | `/leet` rewrites your message in leetspeak |
+| [`annoiler`](plugins/annoiler) | `/annoil` wraps every character in spoiler tags |
+| [`vibe-check`](plugins/vibe-check) | `/vibe` drops a random vaporwave mood into chat |
+| [`poll-maker`](plugins/poll-maker) | `/poll` formats a quick poll from a question and options |
+| [`ship-calc`](plugins/ship-calc) | `/ship` rates the love between two people |
+| [`freaky`](plugins/freaky) | `/freakytransform` rewrites your message in freaky cursive |
+| [`wiki-lookup`](plugins/wiki-lookup) | `/wiki` shows a short Wikipedia summary only to you |
+| [`define`](plugins/define) | `/define` looks up a definition and shows it only to you |
+| [`auto-vaporwave`](plugins/auto-vaporwave) | Turns every message you send into fullwidth text |
+| [`embedded-urls`](plugins/embedded-urls) | Turns plain social links into embeddable URLs |
+| [`grammar`](plugins/grammar) | Capitalises sentences and restores apostrophes in outgoing messages |
+| [`write-upper-case`](plugins/write-upper-case) | Changes the first letter of each sentence to uppercase |
+| [`grammar-fix`](plugins/grammar-fix) | Fixes punctuation, capitalization and words from a fetched dictionary |
+| [`polish-wording`](plugins/polish-wording) | Adds apostrophes, contractions, capitalization and punctuation |
+| [`chatgpt`](plugins/chatgpt) | `/chatgpt` and `/chatgpt-info` using your own OpenAI API key |
+| [`clan-switcher`](plugins/clan-switcher) | Cycles your Discord clan tag between configured guilds |
+| [`google-that`](plugins/google-that) | `/googlethat` builds a search link for the engine you pick |
+| [`embed-builder`](plugins/embed-builder) | `/embedbuild` and `/embedfield` generate embed JSON |
+| [`fake-indicators`](plugins/fake-indicators) | Empty placeholder scaffold with no behavior, matching upstream |
+| [`wakatime`](plugins/wakatime) | Sends WakaTime heartbeats with your own API key (off by default) |
+| [`safe-numbers`](plugins/safe-numbers) | Replaces numbers with mathematical sans-serif digits in sends and edits |
+| [`nyaaa`](plugins/nyaaa) | Turns messages into kawaii nya speak with faces, tildes and name commands |
+| [`abreviation`](plugins/abreviation) | Expands configured abbreviations as you send |
+| [`chinese-whispers`](plugins/chinese-whispers) | Translates a message through a chain of languages for comedic effect |
+| [`opsec`](plugins/opsec) | English and Italian autocorrect for outgoing messages |
+| [`personify`](plugins/personify) | Rewrites outgoing messages with an AI persona (off by default) |
+| [`tsundere-talk`](plugins/tsundere-talk) | Rewrites outgoing messages in a cute tsundere style, with a header toggle |
+| [`eval`](plugins/eval) | Adds `/eval` to run JavaScript in your own client |
+| [`sent-from-my-uname`](plugins/sent-from-my-uname) | Signs messages with your Phoenix platform, with a `nouname ` escape and channel whitelist |
+| [`steam-status-sync`](plugins/steam-status-sync) | Opens Steam status links when your Discord status changes (desktop) |
 
 **Messages and media**
 

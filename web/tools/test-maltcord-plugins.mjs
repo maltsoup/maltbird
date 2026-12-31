@@ -2,7 +2,7 @@
 // crates/runtime/phoenix.d.ts: bookmarks, message-reminders, word-count, the text commands,
 // wiki-lookup, define, and the outgoing message hooks.
 // usage: node web/tools/test-maltcord-plugins.mjs [bundles dir, default web/plugins]
-// bundle first: node web/tools/bundle-plugins.ts --out <dir> bookmarks message-reminders word-count bold-text clap-text small-caps vaporwave-text space-out starify leet-text annoiler vibe-check poll-maker ship-calc freaky wiki-lookup define auto-vaporwave embedded-urls grammar write-upper-case polish-wording grammar-fix chatgpt clan-switcher google-that embed-builder fake-indicators wakatime safe-numbers nyaaa abreviation chinese-whispers opsec
+// bundle first: node web/tools/bundle-plugins.ts --out <dir> bookmarks message-reminders word-count bold-text clap-text small-caps vaporwave-text space-out starify leet-text annoiler vibe-check poll-maker ship-calc freaky wiki-lookup define auto-vaporwave embedded-urls grammar write-upper-case polish-wording grammar-fix chatgpt clan-switcher google-that embed-builder fake-indicators wakatime safe-numbers nyaaa abreviation chinese-whispers opsec personify tsundere-talk eval sent-from-my-uname steam-status-sync
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
@@ -44,6 +44,10 @@ function load(name, opts = {}) {
   const requestHooks = [];
   const headerButtons = [];
   const shortcuts = [];
+  const gatewayListeners = [];
+  const gatewayEvents = {
+    userSettingsProtoUpdate: { event: "userSettingsProtoUpdate" },
+  };
   const settingsSchemas = {};
   let settingsTarget = null;
   let chooseAnswers = [...(opts.choose ?? [])];
@@ -75,6 +79,11 @@ function load(name, opts = {}) {
 
   const phoenix = {
     storage: { get: store.get, set: store.set },
+    platform: opts.platform ?? "windows",
+    gateway: "gateway" in opts ? opts.gateway : gatewayEvents,
+    on: (sig, listener) => {
+      gatewayListeners.push({ sig, listener });
+    },
     here: () => opts.here ?? { channelId: null, guildId: null, userId: "me" },
     log: {
       debug: (...a) => logs.push(["debug", a.join(" ")]),
@@ -155,6 +164,11 @@ function load(name, opts = {}) {
         if (!opts.discordPut) return { ok: true, status: 200, json: () => ({}) };
         return opts.discordPut(path, body, init);
       },
+      post: async (path, body, init) => {
+        discordRequests.push({ method: "post", path, body, init });
+        if (!opts.discordPost) return { ok: true, status: 200, json: () => ({}) };
+        return opts.discordPost(path, body, init);
+      },
       onRequest: (filter, handler) => {
         const entry = { filter, handler, removed: false };
         requestHooks.push(entry);
@@ -210,6 +224,14 @@ function load(name, opts = {}) {
     requestHooks,
     headerButtons,
     shortcuts,
+    gatewayEvents,
+    gatewayListeners,
+    emitGateway: (name, payload) => {
+      const sig = gatewayEvents[name];
+      for (const entry of gatewayListeners) {
+        if (entry.sig === sig) entry.listener(payload);
+      }
+    },
     settings: settingsTarget ?? {},
     settingsSchemas,
     setRandom,
@@ -1728,6 +1750,575 @@ function message(over = {}) {
   assert.equal(p.sendHooks.length, 0);
   assert.equal(p.send("hello"), "hello");
   console.log("ok opsec");
+}
+
+// ---------- personify ----------
+{
+  const p = load("personify", {
+    settings: { provider: "groq", groqApiKey: "gsk_test", groqModel: "llama-3.1-8b-instant" },
+    fetch: async () => ({
+      ok: true,
+      status: 200,
+      text: () => "",
+      json: () => ({ choices: [{ message: { content: "  hi there  " } }] }),
+    }),
+  });
+  assert.equal(p.banner.at(-1), "// @permissions http discord-write");
+  assert.ok(p.banner.includes("// @enabled false"));
+  assert.equal(p.settingsSchemas.groqApiKey.type, "secret");
+  assert.equal(p.settingsSchemas.customApiKey.type, "secret");
+  assert.equal(p.settingsSchemas.provider.default, "groq");
+  assert.equal(p.settingsSchemas.groqModel.default, "llama-3.1-8b-instant");
+  assert.equal(p.settingsSchemas.rewriteEnabled.default, true);
+  for (const [key, spec] of Object.entries(p.settingsSchemas)) assert.ok(spec.title, `missing title on ${key}`);
+  assert.equal(p.requestHooks.length, 1);
+  assert.deepEqual(plain(p.requestHooks[0].filter), { method: "POST", pathPrefix: "/channels/" });
+
+  let res = await p.request("POST", "/channels/123/messages", { content: "hello", nonce: "1" });
+  assert.equal(res.json().content, "hi there");
+  assert.equal(res.json().nonce, "1");
+  assert.equal(p.fetches.length, 1);
+  const f = p.fetches[0];
+  assert.equal(f.url, "https://api.groq.com/openai/v1/chat/completions");
+  assert.equal(f.init.method, "POST");
+  assert.equal(f.init.headers.Authorization, "Bearer gsk_test");
+  const sent = JSON.parse(f.init.body);
+  assert.equal(sent.model, "llama-3.1-8b-instant");
+  assert.equal(sent.temperature, 0.7);
+  assert.equal(sent.max_tokens, 512);
+  assert.equal(sent.messages[0].role, "system");
+  assert.match(sent.messages[0].content, /playful/);
+  assert.deepEqual(plain(sent.messages[1]), { role: "user", content: "hello" });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(p.sleeps.at(-1), 100);
+
+  p.fetches.length = 0;
+  res = await p.request("POST", "/channels/123/messages", { content: "/skip me" });
+  assert.equal(res.json().content, "/skip me");
+  res = await p.request("POST", "/channels/123/messages", { content: "```js\nx\n```" });
+  assert.equal(res.json().content, "```js\nx\n```");
+  res = await p.request("POST", "/channels/123/typing", { content: "hello" });
+  assert.equal(res.wireBody, "{\"content\":\"hello\"}");
+  res = await p.request("PATCH", "/channels/123/messages/1", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  assert.equal(p.fetches.length, 0);
+
+  const off = load("personify", {
+    settings: { provider: "groq", groqApiKey: "gsk_test", rewriteEnabled: false },
+    fetch: async () => {
+      throw new Error("should not fetch");
+    },
+  });
+  res = await off.request("POST", "/channels/123/messages", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  assert.equal(off.fetches.length, 0);
+
+  const missing = load("personify", {
+    settings: { provider: "groq", groqApiKey: "" },
+    fetch: async () => {
+      throw new Error("should not fetch");
+    },
+  });
+  res = await missing.request("POST", "/channels/123/messages", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  assert.equal(missing.fetches.length, 0);
+  assert.ok(missing.logs.some(([, line]) => line.includes("Missing Groq API key")));
+
+  const bad = load("personify", {
+    settings: { provider: "groq", groqApiKey: "gsk_test" },
+    fetch: async () => ({ ok: false, status: 500, text: () => "server down", json: () => ({}) }),
+  });
+  res = await bad.request("POST", "/channels/123/messages", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  assert.ok(bad.logs.some(([, line]) => line.includes("Groq API 500")));
+  assert.ok(bad.logs.every(([, line]) => !line.includes("gsk_test")));
+
+  const thrown = load("personify", {
+    settings: { provider: "groq", groqApiKey: "gsk_secret" },
+    fetch: async () => {
+      throw new Error("network down");
+    },
+  });
+  res = await thrown.request("POST", "/channels/123/messages", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  assert.ok(thrown.logs.some(([, line]) => line.includes("network down")));
+  assert.ok(thrown.logs.every(([, line]) => !line.includes("gsk_secret")));
+
+  const unknown = load("personify", {
+    settings: { provider: "elsewhere" },
+    fetch: async () => {
+      throw new Error("should not fetch");
+    },
+  });
+  res = await unknown.request("POST", "/channels/123/messages", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  assert.equal(unknown.fetches.length, 0);
+  assert.ok(unknown.logs.some(([, line]) => line.includes("Unknown AI provider: elsewhere")));
+
+  const long = load("personify", {
+    settings: { provider: "groq", groqApiKey: "gsk_test" },
+    fetch: async () => ({
+      ok: true,
+      status: 200,
+      text: () => "",
+      json: () => ({ choices: [{ message: { content: "x".repeat(1200) } }] }),
+    }),
+  });
+  res = await long.request("POST", "/channels/123/messages", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+
+  const custom = load("personify", {
+    settings: {
+      provider: "custom",
+      customBaseUrl: "https://example.test/v1/",
+      customApiKey: "abc",
+      customModel: "my-model",
+    },
+    fetch: async () => ({
+      ok: true,
+      status: 200,
+      text: () => JSON.stringify({ choices: [{ message: { content: "custom reply" } }] }),
+      json: () => ({}),
+    }),
+  });
+  res = await custom.request("POST", "/channels/123/messages", { content: "hello" });
+  assert.equal(res.json().content, "custom reply");
+  assert.equal(custom.fetches[0].url, "https://example.test/v1/chat/completions");
+  assert.equal(custom.fetches[0].init.headers.Authorization, "Bearer abc");
+  assert.equal(JSON.parse(custom.fetches[0].init.body).model, "my-model");
+
+  const customPlain = load("personify", {
+    settings: { provider: "custom", customBaseUrl: "https://example.test/v1", customModel: "my-model" },
+    fetch: async () => ({ ok: true, status: 200, text: () => "plain reply", json: () => ({}) }),
+  });
+  res = await customPlain.request("POST", "/channels/123/messages", { content: "hello" });
+  assert.equal(res.json().content, "plain reply");
+  assert.equal(customPlain.fetches[0].init.headers.Authorization, undefined);
+
+  const customMissing = load("personify", {
+    settings: { provider: "custom", customBaseUrl: "", customModel: "my-model" },
+    fetch: async () => {
+      throw new Error("should not fetch");
+    },
+  });
+  res = await customMissing.request("POST", "/channels/123/messages", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  assert.equal(customMissing.fetches.length, 0);
+  assert.ok(customMissing.logs.some(([, line]) => line.includes("Missing custom provider base URL")));
+
+  const modelMissing = load("personify", {
+    settings: { provider: "custom", customBaseUrl: "https://example.test/v1", customModel: "   " },
+    fetch: async () => {
+      throw new Error("should not fetch");
+    },
+  });
+  res = await modelMissing.request("POST", "/channels/123/messages", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  assert.equal(modelMissing.fetches.length, 0);
+  assert.ok(modelMissing.logs.some(([, line]) => line.includes("Missing custom provider model")));
+
+  p.unloads.forEach(fn => fn());
+  assert.equal(p.requestHooks[0].removed, true);
+  res = await p.request("POST", "/channels/123/messages", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  console.log("ok personify");
+}
+
+// ---------- tsundere-talk ----------
+{
+  const p = load("tsundere-talk", {
+    settings: {
+      provider: "groq",
+      groqApiKey: "gsk_test",
+      groqModel: "llama-3.1-8b-instant",
+      intensity: "normal",
+      appendTilde: true,
+    },
+    fetch: async () => ({
+      ok: true,
+      status: 200,
+      text: () => "",
+      json: () => ({ choices: [{ message: { content: "```\n\"B-baka~\"```" } }] }),
+    }),
+  });
+  assert.equal(p.banner.at(-1), "// @permissions http discord-write");
+  assert.equal(p.settingsSchemas.groqApiKey.type, "secret");
+  assert.equal(p.settingsSchemas.customApiKey.type, "secret");
+  assert.equal(p.settingsSchemas.provider.default, "groq");
+  assert.equal(p.settingsSchemas.intensity.default, "soft");
+  assert.equal(p.settingsSchemas.appendTilde.default, true);
+  for (const [key, spec] of Object.entries(p.settingsSchemas)) assert.ok(spec.title, `missing title on ${key}`);
+  assert.equal(p.requestHooks.length, 1);
+  assert.equal(p.headerButtons.length, 1);
+  const btn = p.headerButtons[0];
+  assert.equal(btn.icon, "res://ic_mana_chat_speak");
+  assert.equal(btn.label, "Tsundere Talk: On");
+
+  btn.onPress();
+  assert.equal(p.settings.rewriteEnabled, false);
+  assert.equal(btn.label, "Tsundere Talk: Off");
+  assert.equal(btn.updates.length, 1);
+  let res = await p.request("POST", "/channels/123/messages", { content: "hello", nonce: "1" });
+  assert.equal(res.json().content, "hello");
+  assert.equal(p.fetches.length, 0);
+
+  btn.onPress();
+  assert.equal(btn.label, "Tsundere Talk: On");
+  res = await p.request("POST", "/channels/123/messages", { content: "hello", nonce: "1" });
+  assert.equal(res.json().content, "B-baka~");
+  assert.equal(res.json().nonce, "1");
+  assert.equal(p.fetches.length, 1);
+  assert.equal(p.fetches[0].url, "https://api.groq.com/openai/v1/chat/completions");
+  const sent = JSON.parse(p.fetches[0].init.body);
+  assert.equal(sent.model, "llama-3.1-8b-instant");
+  assert.equal(sent.temperature, 0.85);
+  assert.equal(sent.max_tokens, 300);
+  assert.match(sent.messages[0].content, /clearly tsundere/i);
+  assert.match(sent.messages[0].content, /trailing ~/);
+  assert.deepEqual(plain(sent.messages[1]), { role: "user", content: "hello" });
+
+  p.fetches.length = 0;
+  res = await p.request("POST", "/channels/123/messages", { content: "use `code`" });
+  assert.equal(res.json().content, "use `code`");
+  res = await p.request("POST", "/channels/123/messages", { content: "   " });
+  assert.equal(res.json().content, "   ");
+  res = await p.request("POST", "/channels/123/typing", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  res = await p.request("PATCH", "/channels/123/messages/1", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  assert.equal(p.fetches.length, 0);
+
+  const long = load("tsundere-talk", {
+    settings: { provider: "groq", groqApiKey: "gsk_test" },
+    fetch: async () => ({
+      ok: true,
+      status: 200,
+      text: () => "",
+      json: () => ({ choices: [{ message: { content: "x".repeat(100) } }] }),
+    }),
+  });
+  res = await long.request("POST", "/channels/1/messages", { content: "hi" });
+  assert.equal(res.json().content, "hi");
+
+  const bad = load("tsundere-talk", {
+    settings: { provider: "groq", groqApiKey: "gsk_test" },
+    fetch: async () => ({ ok: false, status: 429, text: () => "rate limited", json: () => ({}) }),
+  });
+  res = await bad.request("POST", "/channels/1/messages", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  assert.ok(bad.logs.some(([level, line]) => level === "warn" && line.includes("429")));
+  assert.ok(bad.logs.every(([, line]) => !line.includes("gsk_test")));
+
+  const thrown = load("tsundere-talk", {
+    settings: { provider: "groq", groqApiKey: "gsk_secret" },
+    fetch: async () => {
+      throw new Error("network down");
+    },
+  });
+  res = await thrown.request("POST", "/channels/1/messages", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  assert.ok(thrown.logs.some(([level, line]) => level === "warn" && line.includes("network down")));
+  assert.ok(thrown.logs.every(([, line]) => !line.includes("gsk_secret")));
+
+  const noTilde = load("tsundere-talk", {
+    settings: { provider: "groq", groqApiKey: "gsk_test", intensity: "extra", appendTilde: false },
+    fetch: async () => ({
+      ok: true,
+      status: 200,
+      text: () => "",
+      json: () => ({ choices: [{ message: { content: "\"Sure\"" } }] }),
+    }),
+  });
+  res = await noTilde.request("POST", "/channels/1/messages", { content: "hello" });
+  assert.equal(res.json().content, "Sure");
+  const noTildePrompt = JSON.parse(noTilde.fetches[0].init.body).messages[0].content;
+  assert.match(noTildePrompt, /very tsundere/i);
+  assert.match(noTildePrompt, /Do not add trailing tildes/);
+
+  const custom = load("tsundere-talk", {
+    settings: { provider: "custom", customBaseUrl: "https://ai.test/v1", customModel: "my-model" },
+    fetch: async () => ({ ok: true, status: 200, text: () => "Hi there", json: () => ({}) }),
+  });
+  res = await custom.request("POST", "/channels/1/messages", { content: "hello" });
+  assert.equal(res.json().content, "Hi there");
+  assert.equal(custom.fetches[0].url, "https://ai.test/v1/chat/completions");
+  assert.equal(JSON.parse(custom.fetches[0].init.body).model, "my-model");
+  assert.equal(custom.fetches[0].init.headers.Authorization, undefined);
+
+  const customMissing = load("tsundere-talk", {
+    settings: { provider: "custom", customBaseUrl: "", customModel: "my-model" },
+    fetch: async () => {
+      throw new Error("should not fetch");
+    },
+  });
+  res = await customMissing.request("POST", "/channels/1/messages", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  assert.equal(customMissing.fetches.length, 0);
+  assert.ok(customMissing.logs.some(([level, line]) => level === "warn" && line.includes("Missing custom provider base URL")));
+
+  p.unloads.forEach(fn => fn());
+  assert.equal(p.requestHooks[0].removed, true);
+  assert.equal(btn.removed, true);
+  console.log("ok tsundere-talk");
+}
+
+// ---------- eval ----------
+{
+  const p = load("eval");
+  assert.equal(p.banner.at(-1), "// @permissions discord-write");
+  assert.ok(p.commands.has("eval"));
+  assert.equal(p.commands.has("native-eval"), false);
+  assert.match(p.commands.get("eval").description, /at your own risk/);
+
+  let out = await p.run("eval", "", { code: "1 + 2" });
+  assert.equal(out.result, undefined);
+  assert.equal(p.replies.length, 1);
+  assert.equal(p.replies[0], "```\n1 + 2\n```\n```js\n3\n```");
+
+  out = await p.run("eval", "", { code: "return await Promise.resolve(7)" });
+  assert.equal(p.replies.length, 2);
+  assert.match(p.replies[1], /return await Promise\.resolve\(7\)/);
+  assert.ok(p.replies[1].includes("```js\n7\n```"));
+
+  out = await p.run("eval", "", { code: "throw new Error('boom')" });
+  assert.equal(p.replies.length, 3);
+  assert.ok(p.replies.at(-1).includes("Error: boom"));
+
+  out = await p.run("eval", "", { code: "```js\n2 * 3\n```" });
+  assert.ok(p.replies.at(-1).includes("```js\n6\n```"));
+
+  out = await p.run("eval", "2 + 2", {});
+  assert.ok(p.replies.at(-1).includes("```js\n4\n```"));
+
+  const before = p.discordRequests.length;
+  const repliesBefore = p.replies.length;
+  out = await p.run("eval", "", { code: "'posted'", send: true });
+  assert.equal(p.discordRequests.length, before + 1);
+  const posted = p.discordRequests.at(-1);
+  assert.equal(posted.method, "post");
+  assert.equal(posted.path, "/channels/c1/messages");
+  assert.ok(posted.body.content.includes("```js\nposted\n```"));
+  assert.equal(p.replies.length, repliesBefore);
+
+  out = await p.run("eval", "", { code: "'string send'", send: "true" });
+  assert.equal(p.discordRequests.length, before + 2);
+  assert.ok(p.discordRequests.at(-1).body.content.includes("```js\nstring send\n```"));
+  assert.equal(p.replies.length, repliesBefore);
+
+  await p.run("eval", "", { code: "({ a: 1, b: [2] })" });
+  assert.ok(p.replies.at(-1).includes("```js\n{\n  \"a\": 1,\n  \"b\": [\n    2\n  ]\n}\n```"));
+
+  await p.run("eval", "", { code: "undefined" });
+  assert.ok(p.replies.at(-1).includes("```js\nundefined\n```"));
+
+  await p.run("eval", "", { code: "(() => 1)" });
+  assert.ok(p.replies.at(-1).includes("```js\n() => 1\n```"));
+
+  await p.run("eval", "", {});
+  assert.ok(p.replies.at(-1).includes("```js\nundefined\n```"));
+
+  await p.run("eval", "", { code: "'```'" });
+  assert.ok(p.replies.at(-1).includes("````\n'```'\n````"));
+  assert.ok(p.replies.at(-1).includes("````js\n```\n````"));
+
+  await p.run("eval", "", { code: "'y'.repeat(2500)" });
+  const truncated = p.replies.at(-1);
+  assert.ok(truncated.length <= 2000);
+  assert.match(truncated, /\n\.\.\. output truncated, \d+ characters total$/);
+  console.log("ok eval");
+}
+
+// ---------- sent-from-my-uname ----------
+{
+  const p = load("sent-from-my-uname", { platform: "windows" });
+  assert.equal(p.banner.at(-1), "// @permissions discord-write");
+  assert.equal(Object.keys(p.settingsSchemas).length, 1);
+  assert.ok(p.settingsSchemas.channelWhitelist.title);
+
+  let res = await p.request("POST", "/channels/123/messages", { content: "hello", nonce: "1" });
+  assert.equal(res.json().content, "hello\n\nSent from my windows");
+  assert.equal(res.json().nonce, "1");
+
+  res = await p.request("POST", "/channels/123/messages?wait=true", { content: "nouname hello" });
+  assert.equal(res.json().content, "hello");
+
+  res = await p.request("POST", "/channels/123/messages", { content: "nouname" });
+  assert.equal(res.json().content, "nouname\n\nSent from my windows");
+  res = await p.request("POST", "/channels/123/messages", { content: "say nouname hello" });
+  assert.equal(res.json().content, "say nouname hello\n\nSent from my windows");
+  res = await p.request("POST", "/channels/123/messages", { nonce: "2" });
+  assert.equal(res.json().nonce, "2");
+  assert.equal(res.json().content, undefined);
+  res = await p.request("POST", "/channels/123/messages", { content: 5 });
+  assert.equal(res.json().content, 5);
+  res = await p.request("POST", "/channels/123/typing", { content: "hi" });
+  assert.equal(res.json().content, "hi");
+
+  res = await p.request("PATCH", "/channels/123/messages/1", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+
+  const scoped = load("sent-from-my-uname", {
+    platform: "android",
+    settings: { channelWhitelist: "111, 222" },
+  });
+  res = await scoped.request("POST", "/channels/111/messages", { content: "hey" });
+  assert.equal(res.json().content, "hey\n\nSent from my android");
+  res = await scoped.request("POST", "/channels/333/messages", { content: "hey" });
+  assert.equal(res.json().content, "hey");
+
+  p.unloads.forEach(fn => fn());
+  assert.equal(p.requestHooks[0].removed, true);
+  res = await p.request("POST", "/channels/123/messages", { content: "hello" });
+  assert.equal(res.json().content, "hello");
+  console.log("ok sent-from-my-uname");
+}
+
+// ---------- steam-status-sync ----------
+function protoVarint(value) {
+  const out = [];
+  let n = value;
+  do {
+    let byte = n & 0x7f;
+    n >>>= 7;
+    if (n) byte |= 0x80;
+    out.push(byte);
+  } while (n);
+  return Buffer.from(out);
+}
+
+function protoBytes(field, payload) {
+  return Buffer.concat([protoVarint(field * 8 + 2), protoVarint(payload.length), payload]);
+}
+
+function settingsProto(status, show, extraTop) {
+  const inner = [];
+  if (status !== undefined) inner.push(protoBytes(1, protoBytes(1, Buffer.from(status))));
+  if (show !== undefined) inner.push(protoBytes(3, Buffer.from([0x08, show ? 1 : 0])));
+  const top = [protoBytes(11, Buffer.concat(inner))];
+  if (extraTop) top.push(extraTop);
+  return Buffer.concat(top).toString("base64");
+}
+
+function settingsUpdate(proto, partial = true) {
+  return { settings: { type: 1, proto }, partial };
+}
+
+{
+  const p = load("steam-status-sync");
+  assert.equal(p.banner.at(-1), "// @permissions gateway links");
+  assert.ok(p.banner.includes("// @platform desktop"));
+  assert.equal(Object.keys(p.settingsSchemas).length, 5);
+  for (const [key, spec] of Object.entries(p.settingsSchemas)) assert.ok(spec.title, `missing title on ${key}`);
+  assert.equal(p.settingsSchemas.onlineStatus.default, "online");
+  assert.equal(p.settingsSchemas.idleStatus.default, "away");
+  assert.equal(p.settingsSchemas.dndStatus.default, "none");
+  assert.equal(p.settingsSchemas.invisibleStatus.default, "invisible");
+  assert.equal(p.settingsSchemas.goInvisibleIfActivityIsHidden.default, false);
+  assert.equal(p.gatewayListeners.length, 1);
+  assert.equal(p.gatewayListeners[0].sig, p.gatewayEvents.userSettingsProtoUpdate);
+
+  p.emitGateway("userSettingsProtoUpdate", settingsUpdate(settingsProto("online", true)));
+  assert.deepEqual(p.opened, ["steam://friends/status/online"]);
+  p.opened.length = 0;
+  p.emitGateway("userSettingsProtoUpdate", settingsUpdate(settingsProto("idle", true)));
+  assert.deepEqual(p.opened, ["steam://friends/status/away"]);
+  p.opened.length = 0;
+  p.emitGateway("userSettingsProtoUpdate", settingsUpdate(settingsProto("dnd", true)));
+  assert.deepEqual(p.opened, []);
+  p.emitGateway("userSettingsProtoUpdate", settingsUpdate(settingsProto("invisible", true)));
+  assert.deepEqual(p.opened, ["steam://friends/status/invisible"]);
+
+  const custom = load("steam-status-sync", { settings: { onlineStatus: "away" } });
+  custom.emitGateway("userSettingsProtoUpdate", settingsUpdate(settingsProto("online", true)));
+  assert.deepEqual(custom.opened, ["steam://friends/status/away"]);
+
+  const offline = load("steam-status-sync");
+  offline.emitGateway("userSettingsProtoUpdate", settingsUpdate(settingsProto("offline", true)));
+  assert.deepEqual(offline.opened, []);
+
+  const offlineHidden = load("steam-status-sync", { settings: { goInvisibleIfActivityIsHidden: true } });
+  offlineHidden.emitGateway("userSettingsProtoUpdate", settingsUpdate(settingsProto("offline", false)));
+  assert.deepEqual(offlineHidden.opened, ["steam://friends/status/invisible"]);
+  offlineHidden.opened.length = 0;
+  offlineHidden.emitGateway("userSettingsProtoUpdate", settingsUpdate(settingsProto("offline", true)));
+  assert.deepEqual(offlineHidden.opened, []);
+
+  const noOpen = load("steam-status-sync", { noOpenUrl: true });
+  noOpen.emitGateway("userSettingsProtoUpdate", settingsUpdate(settingsProto("online", true)));
+  assert.deepEqual(noOpen.opened, []);
+
+  const noGateway = load("steam-status-sync", { gateway: undefined });
+  assert.equal(noGateway.gatewayListeners.length, 0);
+  assert.ok(noGateway.logs.some(([level, line]) => level === "warn" && line.includes("USER_SETTINGS_PROTO_UPDATE")));
+
+  const noEvent = load("steam-status-sync", { gateway: {} });
+  assert.equal(noEvent.gatewayListeners.length, 0);
+  assert.ok(noEvent.logs.some(([level, line]) => level === "warn" && line.includes("USER_SETTINGS_PROTO_UPDATE")));
+
+  const hidden = load("steam-status-sync", { settings: { goInvisibleIfActivityIsHidden: true } });
+  hidden.emitGateway("userSettingsProtoUpdate", settingsUpdate(settingsProto("dnd", false)));
+  assert.deepEqual(hidden.opened, ["steam://friends/status/invisible"]);
+  hidden.opened.length = 0;
+  hidden.emitGateway("userSettingsProtoUpdate", settingsUpdate(settingsProto("online", true)));
+  assert.deepEqual(hidden.opened, ["steam://friends/status/online"]);
+
+  // Partial updates keep the other cached status field.
+  const partial = load("steam-status-sync", { settings: { goInvisibleIfActivityIsHidden: true } });
+  partial.emitGateway("userSettingsProtoUpdate", settingsUpdate(settingsProto("online", true), false));
+  assert.deepEqual(partial.opened, ["steam://friends/status/online"]);
+  partial.opened.length = 0;
+  partial.emitGateway("userSettingsProtoUpdate", settingsUpdate(settingsProto("idle", undefined)));
+  assert.deepEqual(partial.opened, ["steam://friends/status/away"]);
+  partial.opened.length = 0;
+  partial.emitGateway("userSettingsProtoUpdate", settingsUpdate(settingsProto(undefined, false)));
+  assert.deepEqual(partial.opened, ["steam://friends/status/invisible"]);
+
+  // Full update omitting showCurrentGame uses Discord's default (on) and resets status.
+  partial.opened.length = 0;
+  partial.emitGateway("userSettingsProtoUpdate", settingsUpdate(settingsProto(undefined, undefined), false));
+  assert.deepEqual(partial.opened, []);
+  partial.emitGateway("userSettingsProtoUpdate", settingsUpdate(settingsProto("online", undefined), false));
+  assert.deepEqual(partial.opened, ["steam://friends/status/online"]);
+
+  // Non-status top-level fields, other proto types and malformed bodies are ignored.
+  partial.opened.length = 0;
+  partial.emitGateway("userSettingsProtoUpdate", settingsUpdate(settingsProto(undefined, undefined, protoBytes(12, Buffer.from("en-US")))));
+  assert.deepEqual(partial.opened, []);
+  partial.emitGateway("userSettingsProtoUpdate", { settings: { type: 2, proto: settingsProto("online", true) }, partial: false });
+  assert.deepEqual(partial.opened, []);
+  partial.emitGateway("userSettingsProtoUpdate", { settings: { type: 1, proto: "!!!!" }, partial: false });
+  assert.deepEqual(partial.opened, []);
+  partial.emitGateway("userSettingsProtoUpdate", { settings: { type: 1, proto: Buffer.from([0xff, 0xff]).toString("base64") }, partial: false });
+  assert.deepEqual(partial.opened, []);
+  partial.emitGateway("userSettingsProtoUpdate", null);
+  assert.deepEqual(partial.opened, []);
+
+  // The status section with neither wrapper present is ignored.
+  partial.emitGateway("userSettingsProtoUpdate", settingsUpdate(settingsProto(undefined, undefined, protoBytes(12, Buffer.from("en-US")))));
+  assert.deepEqual(partial.opened, []);
+  const emptySection = Buffer.concat([protoBytes(11, Buffer.alloc(0))]).toString("base64");
+  partial.emitGateway("userSettingsProtoUpdate", settingsUpdate(emptySection));
+  assert.deepEqual(partial.opened, []);
+
+  // Fixed-width wire types are skipped and duplicate status sections use the last one.
+  const fixedTop = Buffer.concat([
+    Buffer.from([0x0d, 1, 2, 3, 4, 0x09, 1, 2, 3, 4, 5, 6, 7, 8]),
+    Buffer.from(settingsProto("online", true), "base64"),
+  ]);
+  partial.emitGateway("userSettingsProtoUpdate", settingsUpdate(fixedTop.toString("base64")));
+  assert.deepEqual(partial.opened, ["steam://friends/status/online"]);
+  partial.opened.length = 0;
+  const duplicate = Buffer.concat([
+    Buffer.from(settingsProto("idle", true), "base64"),
+    Buffer.from(settingsProto("invisible", true), "base64"),
+  ]);
+  partial.emitGateway("userSettingsProtoUpdate", settingsUpdate(duplicate.toString("base64")));
+  assert.deepEqual(partial.opened, ["steam://friends/status/invisible"]);
+  partial.opened.length = 0;
+  const malformedWrapper = Buffer.concat([protoBytes(11, Buffer.from([0x0a, 0x02, 0xff, 0xff]))]).toString("base64");
+  partial.emitGateway("userSettingsProtoUpdate", settingsUpdate(malformedWrapper));
+  assert.deepEqual(partial.opened, []);
+  console.log("ok steam-status-sync");
 }
 
 console.log("all MaltCord plugin tests passed");

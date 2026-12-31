@@ -91,6 +91,11 @@ const PORTED = {
   "testcordplugins/abreviation": "abreviation",
   "testcordplugins/ChineseWhispers": "chinese-whispers",
   "testcordplugins/OpSec-Illegalcord": "opsec",
+  "testcordplugins/Personify": "personify",
+  "testcordplugins/tsunderetalk": "tsundere-talk",
+  "testcordplugins/eval": "eval",
+  "equicordplugins/steamStatusSync": "steam-status-sync",
+  "testcordplugins/sentfrommyuname": "sent-from-my-uname",
 };
 
 // Already in Maltbird before the MaltCord ports, with the same job. Listed so they are not
