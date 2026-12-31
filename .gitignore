@@ -113,6 +113,8 @@
 !scripts/microcord/*.py
 !scripts/microcord/dcb.toml
 !scripts/microcord/README.md
+!scripts/maltcord/
+!scripts/maltcord/*
 
 !web/
 !web/discord.json

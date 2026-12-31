@@ -1,0 +1,92 @@
+# MaltCord to Maltbird API compatibility
+
+This document maps the surfaces MaltCord plugins use onto the Phoenix plugin API in `crates/runtime/phoenix.d.ts`. It explains why some inventory entries can be ported directly as TypeScript and why most cannot, and gives the replacement path for each blocked category.
+
+Snapshot: `maltsoup/MaltCord` at `baadb19dc290eb1c31bb1e2bcb0961d42ad296f5`. Counts come from [`INVENTORY.md`](INVENTORY.md) and [`inventory.json`](inventory.json).
+
+## Bottom line
+
+MaltCord is an Electron/React/Vencord-style client mod. Its plugins normally:
+
+1. look up Discord's webpack modules by prop or source substring,
+2. replace methods inside Discord's running React renderer, or
+3. draw React components and inject CSS class selectors.
+
+Maltbird's Phoenix client is native Rust/GPUI. Its plugin host runs bundled JavaScript in QuickJS behind `phoenix`, with explicit hooks for messages, commands, menu rows, settings, HTTP, storage, themes and Discord API requests. It does not expose webpack, React, the DOM, Electron or a Discord authentication token. Therefore:
+
+- A literal copy of all 898 plugin folders and 4 BetterDiscord files is not possible. Copying them would produce bundles that cannot resolve `@webpack`, React, `document`, `window` or `BdApi`.
+- A plugin is not ported by changing its import lines. Most need a new implementation against Phoenix surfaces, and many need a native Phoenix feature that does not exist yet.
+- The inventory reports every entry so the gap is visible. As of this pass: 25 ported from MaltCord, 1 covered by an existing Maltbird plugin, 1 remaining pure-message candidate with a known blocker, 9 CSS-only plugins needing a theme rewrite, 814 blocked first by webpack/patcher internals, 24 by React UI, 20 by DOM/Electron/native APIs, 3 without a plugin entry and 5 internal helper folders. The 902 total is 898 folders plus 4 BetterDiscord files.
+
+Statuses are assigned by first matching blocker in this order: `ported`, `upstream-equivalent`, `internal`, `unparsed`, `blocked-webpack`, `blocked-react`, `blocked-dom-native`, `needs-theme-rewrite`, `candidate-pure`. That makes the buckets disjoint for counting, not a claim that one plugin has only one problem. Most `blocked-webpack` plugins also draw React settings or patch React components. The scanner looks at every source file in a plugin folder and records whether it finds webpack lookups, `Patcher`/patch objects, JSX/React, DOM/browser APIs, Electron/native APIs, CSS-only style management, commands, settings, message hooks and fetches. It is a triage tool, not a proof that an entry has no hidden dependency.
+
+## API map
+
+| MaltCord / Vencord surface | Phoenix equivalent | What carries over | Limit or required rewrite |
+|---|---|---|---|
+| `definePlugin({ patches, start, stop })` | Top-level plugin module plus `phoenix.onUnload`; hooks register at load and clean up on unload | Metadata and lifecycle intent | There is no general module patch API. Each patch target must become a supported hook or a new Phoenix feature. |
+| `@webpack` lookups (`findByProps`, `findByCode`, `findStore`, `waitForStore`, `mapMangledModule`) | None | Nothing at runtime | Blocked. A port needs a Phoenix hook for the behavior being changed, not a replacement webpack finder. |
+| `Patcher.instead/after/before` on Discord internals | `phoenix.messages.onSend`, `phoenix.discord.onRequest/onResponse`, `phoenix.gateway` hooks, UI hook points | Request/message interception and menu/accessory hooks where Phoenix exposes them | Arbitrary React component and store patching is unavailable. |
+| React/JSX components, modals, settings panels | `phoenix.settings.define`; `phoenix.ui.addMessageAction`, `addMessageAccessory`, `addMenuAction`, `addProfileTab`, `addProfileSection`, `openPage`, `showFloatingPanel`, `notify`, `choose` | User-facing behavior after redesign | No React. Every UI must be rebuilt with native Phoenix views or simplified into commands/menus. Many `blocked-react` plugins cannot keep their original layout. |
+| `enableStyle` / `disableStyle` with `?managed` CSS | `phoenix.themes.setCss(css)` and `phoenix.themes.apply(id)` | Theme tokens and element rules only | Phoenix CSS themes resolve palette tokens (`--bg-primary`, `--bg-secondary`, `--bg-tertiary`, `--bg-elevated`, `--accent-color`, `--text-normal`, `--text-muted`, `--ui-border-color`, `--radius-scale`) and `#id` element rules. They do not accept MaltCord's `[class*="channelTextArea"]`, `body::after`, hover or structural selectors. CSS-only plugins need a theme rewrite or a new native theme property. |
+| `CommandsAPI` commands and `sendBotMessage` | `phoenix.commands.register` with options/subcommands and `execute`; `ctx.reply` for local-only text; returning a string sends it | Command names, option shapes, text transforms, local replies | `sendBotMessage` channels are replaced by command return values or `ctx.reply`. `ctx.reply` is shown only to the user. |
+| `MessageEvents` pre-send listeners, including async listeners | `phoenix.messages.onSend` (synchronous; returning a string replaces text, `false` cancels) | Sync text transforms, cancellation and message inspection | `onSend` does not await promises. Async pre-send plugins need a different design. For example, `ChineseWhispers` awaits a chain of translations before modifying the message and cannot be a faithful `onSend` port; it would need a command or a Phoenix async send hook. Needs `messages`. |
+| `definePluginSettings`, `settings.store`, `OptionType` | `phoenix.settings.define` with `switch`, `text`, `secret`, `select`, `multiselect`, `number`, `slider`, `color`, `button` and `notice` | Values read live, setting titles/descriptions, defaults, selects, ranges | No Vencord markers/stick-to-markers, component renderers or `placeholder` field. `multiline` text is desktop-only. Setting change callbacks replace manual store watchers. |
+| `showNotification` / `showToast` | `phoenix.ui.notify`, `phoenix.ui.toast` | Notification titles and bodies | No custom React icon; use the native notification and toast shapes. |
+| `fetch` | `phoenix.fetch` with `http` permission | URL, method, headers, body, JSON/text | No ambient browser credentials. CORS and redirect hosts apply. Bundle HTTP with the plugin, not against Discord's internal cookies. |
+| `VencordNative`, `MaltCordNative`, Electron `ipcRenderer`, Node `fs`/`child_process` | Rust host, WASM plugins and native libraries; `phoenix.storage` for small plugin data | Only after rewriting the native side | QuickJS has no Node or Electron module loader. Native plugins are a separate build path under `plugins/*/src/lib.rs`. |
+| `localStorage` / plugin storage | `phoenix.storage` and `phoenix.stores.sql` | String/JSON plugin state or SQL | No synchronous `localStorage`; storage async shape differs. Ports wrap JSON in the plugin's own key. |
+| Webpack token extraction (`webpackChunkdiscord_app.push`) | `phoenix.discord.get/post/put/patch/delete` with session auth | Authenticated Discord API requests | Session tokens and headers are intentionally never exposed to JS. `clan-switcher` uses `phoenix.discord.put` instead of reading a token. |
+| Browser `URL`, `URLSearchParams`, `navigator`, `document`, `window`, WebRTC, Web Audio | None in QuickJS; URL parsing can be written in JS or done in Rust/WASM | Pure text parsing | Ports cannot rely on DOM/browser globals. `embedded-urls` includes a small absolute-URL parser; this is an approximation of full WHATWG URL behavior. |
+| `setTimeout`, `setInterval`, `clearInterval` | `phoenix.sleep(ms)` in an async loop, stopped with a flag in `phoenix.onUnload` | Delays and polling | No ambient timers in QuickJS. Sleep is at most one hour per call. |
+| `crypto.getRandomValues` | `phoenix.randomBytes(length)` | Secure bytes where needed | `Math.random` is fine for cosmetic picks (`vibe-check`, `freaky`) but not keys. |
+| Discord webpack/React internals in BetterDiscord plugins | None; the BetterDiscord `.plugin.js` format is not the Phoenix format | Nothing automatically | All 4 BetterDiscord files are `blocked-dom-native` and would need native rewrites, not `.plugin.js` loading. |
+
+## What is genuinely portable
+
+The portable set is small because most MaltCord features are UI or client-internal patches:
+
+- Pure text transforms and command formatters. These need almost no API beyond `phoenix.commands.register`.
+- Synchronous outgoing-message transforms via `phoenix.messages.onSend`.
+- HTTP lookups and API clients that can render results as local command replies or native menus.
+- Simple settings plus a command or message hook. `chatgpt` and `clan-switcher` fall here.
+- CSS-only plugins only as Phoenix theme rewrites. They are not drop-in ports; the original selectors target Discord's DOM classes.
+
+The 25 written ports use these surfaces. The only remaining `candidate-pure` file is `ChineseWhispers`, and its async pre-send design is blocked as described above. The only `upstream-equivalent` is `plugins/clearURLs`, already covered by the bundled Rust `clear-urls` plugin.
+
+## Why the blocked buckets need native Phoenix work
+
+### Webpack and patcher plugins (814 first-blocked)
+
+These plugins `find` a Discord module and rewrite its functions or React components. Phoenix's native client does not run Discord's web client, so there is no webpack registry to search. A port requires one of:
+
+1. A supported Phoenix hook that already covers the behavior, such as `phoenix.discord.onRequest` or a new message action.
+2. A new Phoenix core feature or native UI surface that the Rust side exposes to plugins.
+3. A Rust/WASM or native-library plugin that hooks the client at the level Phoenix supports.
+
+Doing this per plugin is feature work, not a mechanical port. The tracker keeps each folder visible so a wave can be chosen by feature, not guessed at.
+
+### React UI plugins (24 first-blocked)
+
+These have React/JSX UI without webpack lookups in the entry or dependencies. Their logic may be portable, but their settings/about panels, modals and menus need native Phoenix replacements. They are candidates for a UI rewrite wave after their underlying logic is separated from JSX.
+
+### DOM, Electron and native-API plugins (20 first-blocked)
+
+These use `document`, `window`, `navigator`, WebRTC, Web Audio, `BdApi`, Electron or native bridges. QuickJS does not provide those globals. Some are CSS/DOM observers; some are real native integrations. They need either a Rust/WASM plugin or a Phoenix API addition (for example an SDP hook for `StereoScreenshareAudio`). No amount of TypeScript bundling supplies the missing browser.
+
+### CSS-only plugins (9, `needs-theme-rewrite`)
+
+`CompactCompose`, `CRTEffect`, `HideStatusPrompts`, `NeonGlow`, `PastelMentions`, `ReadableSpoilers`, `Starfield`, `SunsetChat` and `VaporScrollbar` inject selectors such as `body::after`, `[class*="channelTextArea"]`, `div[class*="referenceContainer_"]` and `:has(...)`. Phoenix's theme engine recolours semantic tokens and can target element ids, but it does not parse arbitrary DOM class selectors or pseudo-elements. They are not portable to `themes.setCss` as written. A proper port needs either a deliberately approximate palette theme (visually different, must be labelled as a rewrite) or new native theme/renderer hooks.
+
+### Unparsed and internal entries (8 total)
+
+- 5 internal folders are not standalone plugins: `plugins/_api` (the internal BadgeAPI), `plugins/_core` (core helpers), `equicordplugins/_api`, `equicordplugins/_core` and `testcordplugins/_kamidereCompat`.
+- 3 folders have no plugin entry: `equicordplugins/fullVcPfp` has only a README, `testcordplugins/deleteMe` has only CSS, and `testcordplugins/videoStartNotifier` has a README and audio files. They need source review before they can be treated as plugins.
+
+## Inventory rules for future waves
+
+1. Keep `scripts/maltcord/inventory.mjs` as the single source of folder discovery.
+2. Do not move an entry to `ported` until a Phoenix implementation exists and has a passing mocked test plus a real runtime check when available.
+3. Do not call a CSS palette approximation a port of a DOM-effect plugin; mark it as a rewrite and keep the source entry separate.
+4. If a plugin is covered by an existing bundled plugin, use `upstream-equivalent` and say which one.
+5. Record features Phoenix lacks in this document first, then implement them in Rust or native plugins. That is how the remaining buckets shrink without inventing compatibility.
