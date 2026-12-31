@@ -66,6 +66,8 @@
 !docs/phoenix-*.json
 !docs/phoenix-*.md
 !docs/element-rules.md
+!docs/maltcord/
+!docs/maltcord/*
 
 !wit/
 !wit/*.wit
@@ -116,6 +118,7 @@
 !web/discord.json
 !web/tools/
 !web/tools/*.ts
+!web/tools/test-maltcord-plugins.mjs
 !web/plugins/
 !web/plugins/frida-*.js
 !web/plugins/frida-gadget-*.so.gz

@@ -5,21 +5,50 @@
   <img src=".github/assets/sunbird-light.svg" width="88" alt="">
 </picture>
 
-# Sunbird
+# Maltbird
 
-A client modification and plugin platform for Discord Phoenix.
+A fork of [Sunbird](https://github.com/sunbird-tools/sunbird) for Discord Phoenix that brings a pack of [MaltCord](https://github.com/maltsoup/MaltCord)'s plugins to Phoenix.
 
-[sunbird.tools](https://sunbird.tools/) · [Discord](https://discord.gg/HuJbSbZctZ) · [Plugin API](crates/runtime/phoenix.d.ts) · [License](LICENSE)
+[Upstream Sunbird](https://sunbird.tools/) · [MaltCord](https://github.com/maltsoup/MaltCord) · [Plugin API](crates/runtime/phoenix.d.ts) · [License](LICENSE)
 
 </div>
 
-Sunbird is a client modification for Discord Phoenix, Discord's native Rust client. If you know Vencord or BetterDiscord, it is the same idea for Phoenix: plugins, quality-of-life changes, custom UI, and themes, managed from settings inside the client. Bundled plugins are Rust compiled to WebAssembly, and you can also install JavaScript plugins, both sandboxed behind a typed plugin API.
+Maltbird keeps Sunbird's client modification and plugin platform for Discord Phoenix, Discord's native Rust client, on Android, iOS, Windows, Linux and macOS. On top of it, Maltbird bundles a pack of plugins ported from [MaltCord](https://github.com/maltsoup/MaltCord), the TestCord-based client mod, to Phoenix's plugin API.
 
-Sunbird runs on Android, iOS, Windows, Linux, and macOS. No root or Xposed is needed, and on desktop the mod never patches Discord's files, so a Discord update does not undo it.
+**Fork status**
 
-Phoenix is in early access, so today's installers also deal with its access gate and fast-changing builds. That is pre-release plumbing around the mod, not the point of Sunbird. Early access bugs and missing Phoenix features are not Sunbird bugs, and they are not worth reporting to Discord.
+- This fork does not publish its own installers or site yet. Build it from source with the commands below, or install the ported plugin files into an existing Sunbird install from a file or an HTTPS link.
+- Technical names stay `sunbird`: the loader, `sunbird:plugin` interface, `sunbird-sdk`, config folders, environment variables, plugin catalog and update channel are upstream's, so the fork tracks Sunbird and every upstream plugin keeps working. Only visible branding was changed where it is safe to do so: the desktop settings category reads **Maltbird Settings**, the settings page reads **Maltbird**, and this README describes the fork. Builds that fall back to relabeling Discord's Phoenix page still show Sunbird there.
+- Upstream Sunbird is at [sunbird-tools/sunbird](https://github.com/sunbird-tools/sunbird) and [sunbird.tools](https://sunbird.tools/). The sections below are upstream's documentation; where they point at sunbird.tools or upstream releases, they install upstream Sunbird, not this fork.
 
-## Install
+## MaltCord plugins
+
+| Plugin | Ported from MaltCord | What it does |
+|---|---|---|
+| [`bookmarks`](plugins/bookmarks) | `src/testcordplugins/Bookmarks` | Privately bookmark messages, then jump to them or remove them from `/bookmarks` |
+| [`message-reminders`](plugins/message-reminders) | `src/testcordplugins/MessageReminders` | Remind me on a message: pick a preset in its menu and a notification brings you back when it is due |
+| [`word-count`](plugins/word-count) | `src/testcordplugins/wordCount` | Shows the word and character count below messages longer than five words |
+| [`bold-text`](plugins/bold-text) | `src/testcordplugins/boldText` | `/bold` turns your message into unicode-bold text where markdown does not work |
+| [`clap-text`](plugins/clap-text) | `src/testcordplugins/clapText` | `/clap` puts claps between the words of your message |
+| [`small-caps`](plugins/small-caps) | `src/testcordplugins/smallCaps` | `/smallcaps` writes your message in small caps |
+| [`vaporwave-text`](plugins/vaporwave-text) | `src/testcordplugins/vaporwaveText` | `/vaporwave` turns your message into fullwidth text |
+
+They are TypeScript plugins under `plugins/<name>/src/index.ts` with metadata in `manifest.ts`. `web/tools/bundle-plugins.ts` bundles them into single-file `web/plugins/<name>.js` QuickJS bundles and lists them in the same `index.json` and `version.json` as the Rust/WASM plugins, so the site catalog, updates and the desktop dev loop treat them like any other plugin. Porting notes and license provenance are in [`docs/maltcord/PROVENANCE.md`](docs/maltcord/PROVENANCE.md).
+
+## Run this fork
+
+There are no prebuilt Maltbird binaries. To try it:
+
+- **Desktop dev loop (Windows):** install the toolchain from [Building from source](#building-from-source), put `esbuild` on `PATH`, then run `.\scripts\dev.ps1 -Desktop`. It builds the loader, bundles the plugins and starts Discord through the dev injector.
+- **Rebuild just the plugins:** `node web/tools/bundle-plugins.ts` (set `ESBUILD` to `esbuild`'s path if it is not on `PATH`). The MaltCord plugins also bundle alone in a few seconds: `node web/tools/bundle-plugins.ts --out <dir> bookmarks message-reminders word-count bold-text clap-text small-caps vaporwave-text`.
+- **Use the plugins in an existing Sunbird install:** open Settings → Sunbird → Plugins (Settings → Maltbird → Plugins in a fork build), press **+ File** and pick a bundled `.js` file, or host it over HTTPS and use **+ URL**. On a phone, paste the HTTPS link into the install field on the plugins page.
+- **Check the ports without Discord:** the bundled plugins run in Node with a mocked `phoenix` object; see [`docs/maltcord/PROVENANCE.md`](docs/maltcord/PROVENANCE.md) for what was exercised.
+
+## Upstream Sunbird
+
+Maltbird tracks upstream Sunbird. Everything from here down documents upstream Sunbird, with "Maltbird" substituted only where the fork renames a visible setting.
+
+### Install Sunbird
 
 Open [sunbird.tools](https://sunbird.tools/) and pick your platform. The install method differs because Phoenix is packaged differently on each one:
 
@@ -40,7 +69,7 @@ Open [sunbird.tools](https://sunbird.tools/) and pick your platform. The install
 
 If your Discord version is unsupported, the desktop installer warns you and offers the recommended version for your Sunbird channel. You can also keep the unsupported version or cancel.
 
-After installing, open Discord through Sunbird and go to Settings → Sunbird. There you can toggle plugins, change their settings, install plugins from a URL or a file, edit their code, and open the JavaScript console. On desktop, `Ctrl+Shift+X` opens DevTools (`Cmd+Shift+X` on macOS).
+After installing, open Discord through Sunbird and go to Settings → Maltbird. There you can toggle plugins, change their settings, install plugins from a URL or a file, edit their code, and open the JavaScript console. On desktop, `Ctrl+Shift+X` opens DevTools (`Cmd+Shift+X` on macOS).
 
 Like other client mods, Sunbird hooks client internals, and Phoenix is moving quickly while it is in alpha. If a new Discord build misbehaves, turn plugins off. On Windows and Linux, **Sunbird (access gate only)** starts Phoenix without the runtime until Sunbird catches up. When a Discord update gets ahead of Sunbird, the next start lists the patches that failed and offers to install a newer Sunbird. If none has shipped yet, use the access gate only shortcut in the meantime.
 
@@ -55,18 +84,30 @@ On mobile, remove the Sunbird app as you would any other app.
 
 ## Desktop themes
 
-Open **Sunbird → Themes** to import a theme or choose **Custom Color**. Use the gear to pick a background color that adapts to light and dark mode. Only one theme can be active at a time. Switching to a file keeps your custom color for later.
+Open **Maltbird → Themes** to import a theme or choose **Custom Color**. Use the gear to pick a background color that adapts to light and dark mode. Only one theme can be active at a time. Switching to a file keeps your custom color for later.
 
 ## Plugins
 
-Plugins are how Sunbird changes Discord. Bundled plugins are Rust compiled to WebAssembly against `sunbird-sdk`, and custom plugins can also be JavaScript bundles that Sunbird runs in QuickJS with a typed `phoenix` object. A plugin can watch or change events as Discord handles them, add UI inside Discord, keep its own settings and data, and, only with permission, talk to Discord or the web.
+Plugins are how Sunbird changes Discord. Upstream's bundled plugins are Rust compiled to WebAssembly against `sunbird-sdk`; this fork also bundles the MaltCord TypeScript ports above, and custom plugins can be JavaScript bundles that Sunbird runs in QuickJS with a typed `phoenix` object. A plugin can watch or change events as Discord handles them, add UI inside Discord, keep its own settings and data, and, only with permission, talk to Discord or the web.
 
-Manage plugins in Settings → Sunbird. You can turn a plugin on or off, open its page to change settings and see what it can reach, edit its code, apply updates, or uninstall it. The catalog installs bundled plugins from [assets.sunbird.tools](https://assets.sunbird.tools/). You can also install a plugin from a local `.js` or `.wasm` file, or an HTTPS link to one, including a GitHub file or a gist (gists support JavaScript plugins only). TypeScript sources need to be bundled to JavaScript first.
+Manage plugins in Settings → Maltbird. You can turn a plugin on or off, open its page to change settings and see what it can reach, edit its code, apply updates, or uninstall it. The catalog installs bundled plugins from [assets.sunbird.tools](https://assets.sunbird.tools/). You can also install a plugin from a local `.js` or `.wasm` file, or an HTTPS link to one, including a GitHub file or a gist (gists support JavaScript plugins only). TypeScript sources need to be bundled to JavaScript first.
 
-The bundled plugins live in [`plugins/`](plugins/). CI packs the Rust plugins into WebAssembly with `plugin-pack` ([`web/tools/bundle-plugins.ts`](web/tools/bundle-plugins.ts) drives the build) and publishes them to the same site, so installed copies can update in place.
+The bundled plugins live in [`plugins/`](plugins/). CI packs the Rust plugins into WebAssembly with `plugin-pack` and bundles the TypeScript plugins with esbuild ([`web/tools/bundle-plugins.ts`](web/tools/bundle-plugins.ts) drives both builds), then publishes them to the site, so installed copies can update in place.
 
 <details>
 <summary>Bundled plugins</summary>
+
+**MaltCord**
+
+| Plugin | What it does |
+|---|---|
+| [`bookmarks`](plugins/bookmarks) | Privately bookmark messages and jump back to them from `/bookmarks` |
+| [`message-reminders`](plugins/message-reminders) | Sets a reminder on a message from its menu and notifies you when it is due |
+| [`word-count`](plugins/word-count) | Shows the word and character count below messages longer than five words |
+| [`bold-text`](plugins/bold-text) | `/bold` sends your text in unicode-bold characters |
+| [`clap-text`](plugins/clap-text) | `/clap` puts claps between the words of your message |
+| [`small-caps`](plugins/small-caps) | `/smallcaps` writes your message in small caps |
+| [`vaporwave-text`](plugins/vaporwave-text) | `/vaporwave` turns your message into fullwidth text |
 
 **Messages and media**
 
@@ -162,8 +203,8 @@ The bundled plugins live in [`plugins/`](plugins/). CI packs the Rust plugins in
 
 A plugin is either one JavaScript file or a Rust crate compiled to WebAssembly.
 
-- **JavaScript** needs no toolchain: write a `.js` file, install it from Sunbird Settings, and change it in place. Sunbird runs it in QuickJS with a typed `phoenix` object. Start here for a plugin you keep for yourself or share as a file or link.
-- **Rust** is how the bundled plugins in this repository are written. It builds against `sunbird-sdk`, and its grants are checked when it compiles. Plugins submitted to this repository must be Rust; see [Rust plugins](#rust-plugins) below.
+- **JavaScript** needs no toolchain: write a `.js` file, install it from Maltbird Settings, and change it in place. Sunbird runs it in QuickJS with a typed `phoenix` object. Start here for a plugin you keep for yourself or share as a file or link.
+- **Rust** is how the upstream bundled plugins are written. It builds against `sunbird-sdk`, and its grants are checked when it compiles; see [Rust plugins](#rust-plugins) below. This fork also bundles the MaltCord ports in `plugins/<name>/src/index.ts` as TypeScript, which `web/tools/bundle-plugins.ts` turns into plain JavaScript bundles. Being bundled from this repository, they are still reviewed before release, unlike plugins you install yourself.
 
 ### Your first JavaScript plugin
 
@@ -202,11 +243,11 @@ phoenix.hook(phoenix.gateway.messageCreate, {
 });
 ```
 
-The settings appear on the plugin's page in Sunbird Settings. Read them where you use them, as above, because each property returns the user's current choice. Use `phoenix.on(...)` when a plugin only needs to observe an event after Phoenix handles it; use `phoenix.hook(...)` when it needs to change the payload in `before`, drop it by returning `false`, or run in `after` with the result Phoenix saw.
+The settings appear on the plugin's page in Maltbird Settings. Read them where you use them, as above, because each property returns the user's current choice. Use `phoenix.on(...)` when a plugin only needs to observe an event after Phoenix handles it; use `phoenix.hook(...)` when it needs to change the payload in `before`, drop it by returning `false`, or run in `after` with the result Phoenix saw.
 
-**2. Install it.** On desktop, open Settings → Sunbird → Plugins and press **+ File** to pick `word-count.js`, or **+ URL** for an HTTPS link to one (a GitHub file or a gist works too). On a phone, paste the link into the install field on the plugins page. The plugin starts right away, and its page lists its settings and what it can reach.
+**2. Install it.** On desktop, open Settings → Maltbird → Plugins and press **+ File** to pick `word-count.js`, or **+ URL** for an HTTPS link to one (a GitHub file or a gist works too). On a phone, paste the link into the install field on the plugins page. The plugin starts right away, and its page lists its settings and what it can reach.
 
-**3. Change it.** The plugin's page has **Edit Code**, which opens its source in an editor; **Save & Reload** runs the new version at once. Press Ctrl+Shift+X (Cmd+Shift+X on macOS) for Sunbird DevTools: its Console shows what `phoenix.log` writes and your plugin's errors, and the prompt at the bottom runs JavaScript in the same runtime, so a call like `Object.keys(phoenix)` or `phoenix.commands.list()` can be tried before it goes in a plugin. The prompt runs with your Discord session, like the plugin does.
+**3. Change it.** The plugin's page has **Edit Code**, which opens its source in an editor; **Save & Reload** runs the new version at once. Press Ctrl+Shift+X (Cmd+Shift+X on macOS) for Maltbird DevTools: its Console shows what `phoenix.log` writes and your plugin's errors, and the prompt at the bottom runs JavaScript in the same runtime, so a call like `Object.keys(phoenix)` or `phoenix.commands.list()` can be tried before it goes in a plugin. The prompt runs with your Discord session, like the plugin does.
 
 **4. Get types.** Download [`crates/runtime/phoenix.d.ts`](crates/runtime/phoenix.d.ts) next to your file and add two lines under the header, so an editor such as VS Code checks every `phoenix` call as you type:
 
@@ -352,7 +393,7 @@ impl Plugin for CopyId {
 }
 ```
 
-Start from [`plugins/example`](plugins/example/src/lib.rs) for a tour of the API (settings, UI, gateway rewrites and slash commands), or read a small one like [`quick-delete`](plugins/quick-delete/src/lib.rs). Good ones to read next are [`silent-typing`](plugins/silent-typing/src/lib.rs) for a request interceptor, [`message-latency`](plugins/message-latency/src/lib.rs) for settings with a gateway hook, [`hide-composer-buttons`](plugins/hide-composer-buttons/src/lib.rs) for settings that add and remove UI as they change, and [`view-raw`](plugins/view-raw/src/lib.rs) for a message action that opens a page. Settings are a struct deriving `sunbird_sdk::Settings`, with `#[setting(key = "..", title = "..", description = "..", default = ..)]` on each field; `bool` fields are switches, `String` fields text, `f64` fields numbers, and a `#[derive(Choice)]` enum a select. `storage::get` and `storage::set` keep per-plugin JSON, and `log::write` writes to the Console in Sunbird Settings.
+Start from [`plugins/example`](plugins/example/src/lib.rs) for a tour of the API (settings, UI, gateway rewrites and slash commands), or read a small one like [`quick-delete`](plugins/quick-delete/src/lib.rs). Good ones to read next are [`silent-typing`](plugins/silent-typing/src/lib.rs) for a request interceptor, [`message-latency`](plugins/message-latency/src/lib.rs) for settings with a gateway hook, [`hide-composer-buttons`](plugins/hide-composer-buttons/src/lib.rs) for settings that add and remove UI as they change, and [`view-raw`](plugins/view-raw/src/lib.rs) for a message action that opens a page. Settings are a struct deriving `sunbird_sdk::Settings`, with `#[setting(key = "..", title = "..", description = "..", default = ..)]` on each field; `bool` fields are switches, `String` fields text, `f64` fields numbers, and a `#[derive(Choice)]` enum a select. `storage::get` and `storage::set` keep per-plugin JSON, and `log::write` writes to the Console in Maltbird Settings.
 
 A new plugin is a `plugins/<name>/` crate with a `Cargo.toml` and `src/lib.rs`, added to the members of [`plugins/Cargo.toml`](plugins/Cargo.toml). Run `node web/tools/bundle-plugins.ts --out <dir> my-plugin` to build one plugin for testing; it needs the nightly toolchain that `plugins/rust-toolchain.toml` pins and `wasm-opt` from Binaryen (install it separately or set `WASM_OPT` to its path). On Windows, with the local debug shell enabled for the target client, `.\scripts\dev.ps1 -HotReload my-plugin` bundles it and reloads it through that shell. Leave that shell off outside development, because it can run code with your Discord session. For tests, `nu scripts/test-plugins.nu --linux <discord-phoenix> my_plugin` runs a plugin's `crates/plugin-harness` scenarios against a Discord build; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -430,7 +471,7 @@ The site itself lives in [sunbird-tools/site](https://github.com/sunbird-tools/s
 
 ## Help and contributing
 
-Questions and bug reports are welcome in [Discord](https://discord.gg/HuJbSbZctZ) and [GitHub Issues](https://github.com/sunbird-tools/sunbird/issues). For a bug report, include your platform, the Sunbird version shown in Settings, the plugin involved if there is one, and what you did before it happened. Logs help, but remove tokens, message content, and anything private first.
+Bugs in the MaltCord ports or this fork belong in [this repository's issues](https://github.com/maltsoup/maltbird/issues). Bugs in Sunbird itself, and its contributing guide, live upstream in [Discord](https://discord.gg/HuJbSbZctZ) and [sunbird-tools/sunbird](https://github.com/sunbird-tools/sunbird/issues). For a bug report, include your platform, the version shown in Settings, the plugin involved if there is one, and what you did before it happened. Logs help, but remove tokens, message content, and anything private first.
 
 If you are changing code, read [CONTRIBUTING.md](CONTRIBUTING.md) for how changes are reviewed, and [AGENTS.md](AGENTS.md) before touching code. AGENTS.md is the detailed map of the crates, build and debug workflows, signing and privacy rules, and code style. For Phoenix internals, start with the generated schema in [`docs/phoenix-356207.md`](docs/phoenix-356207.md) before decompiling anything again.
 
