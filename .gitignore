@@ -100,7 +100,15 @@
 !plugins/*/src/**/*.png
 !plugins/*/src/**/*.rs
 !plugins/*/src/**/*.ts
+!plugins/window-privacy/native/
+!plugins/window-privacy/native/window-privacy.dll
 !plugins/tsconfig.json
+
+!native/
+!native/window-privacy/
+!native/window-privacy/Cargo.toml
+!native/window-privacy/src/
+!native/window-privacy/src/*.rs
 
 !scripts/
 !scripts/*.nu
