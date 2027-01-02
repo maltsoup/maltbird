@@ -10,7 +10,7 @@
 const NATIVE_URL =
   "https://raw.githubusercontent.com/maltsoup/maltbird/main/plugins/window-privacy/native/window-privacy.dll";
 const NATIVE_SHA256 =
-  "3CC353827CE07C67D6099A197472D2BDB2DDCE8ACA6F668C02553998E29518AA";
+  "427686973BB4C06C2ADA522B100E19AE55BA10613DEB60E4D1279AA983816431";
 const STORAGE_KEY = "windows";
 const MAX_PICKER_ROWS = 30;
 

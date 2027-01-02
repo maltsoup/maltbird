@@ -14,8 +14,9 @@
 
 use std::{
    collections::BTreeSet,
-   ffi::c_void,
-   path::Path,
+   ffi::{c_void, OsString},
+   os::windows::ffi::{OsStrExt, OsStringExt},
+   path::{Path, PathBuf},
    ptr,
    slice,
    sync::Mutex,
@@ -227,6 +228,46 @@ unsafe fn own_module() -> Result<(Vec<u16>, Vec<u16>, usize), (u32, String)> {
    Ok((path, file, module as usize))
 }
 
+/// Some processes refuse to load libraries whose file name looks like a
+/// long hexadecimal hash, and Phoenix's native cache names libraries by their
+/// SHA-256. Stage an identically named copy under a friendly file name beside
+/// the cache file so remote injection can use that path instead.
+fn injection_module(path: &[u16], file: &[u16]) -> Result<(Vec<u16>, Vec<u16>), (u32, String)> {
+   let file_name = String::from_utf16_lossy(file);
+   let lower = file_name.to_ascii_lowercase();
+   let stem = lower.strip_suffix(".dll").unwrap_or(&lower);
+   if stem.len() < 16 || !stem.bytes().all(|b| b.is_ascii_hexdigit()) {
+      return Ok((path.to_vec(), file.to_vec()));
+   }
+
+   let own_path = PathBuf::from(OsString::from_wide(path));
+   let Some(dir) = own_path.parent() else {
+      return Ok((path.to_vec(), file.to_vec()));
+   };
+   let friendly_name = format!("window-privacy-helper-{}.dll", &stem[..16]);
+   let friendly_path = dir.join(&friendly_name);
+   let current_len = std::fs::metadata(&own_path).ok().map(|meta| meta.len());
+   let staged = current_len.is_some_and(|len| {
+      std::fs::metadata(&friendly_path).ok().is_some_and(|meta| meta.len() == len)
+   });
+   if !staged {
+      let temp_path = dir.join(format!("{friendly_name}.{}.tmp", std::process::id()));
+      let copy = std::fs::copy(&own_path, &temp_path)
+         .map_err(|err| (err.raw_os_error().unwrap_or(1) as u32, format!("Could not stage the helper copy ({err}).")))?;
+      if copy != current_len.unwrap_or(copy) {
+         let _ = std::fs::remove_file(&temp_path);
+         return Err((1, "Could not stage the helper copy (size mismatch).".to_owned()));
+      }
+      if let Err(err) = std::fs::rename(&temp_path, &friendly_path) {
+         let _ = std::fs::remove_file(&temp_path);
+         return Err((err.raw_os_error().unwrap_or(1) as u32, format!("Could not stage the helper copy ({err}).")));
+      }
+   }
+   let wide_path = friendly_path.as_os_str().encode_wide().collect();
+   let wide_file = friendly_name.encode_utf16().collect();
+   Ok((wide_path, wide_file))
+}
+
 unsafe fn find_remote_module(pid: u32, file: &[u16]) -> Option<usize> {
    for attempt in 0..8 {
       let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid);
@@ -330,7 +371,8 @@ unsafe fn set_affinity_remote(pid: u32, hwnd: Hwnd, affinity: u32) -> Result<(),
          return Err((ERROR_NOT_SUPPORTED, describe_error(ERROR_NOT_SUPPORTED)));
       }
 
-      let (path, file, local_base) = own_module()?;
+      let (own_path, own_file, local_base) = own_module()?;
+      let (path, file) = injection_module(&own_path, &own_file)?;
       let mut path_wide = path.clone();
       path_wide.push(0);
       let path_bytes = path_wide.len() * 2;
@@ -357,9 +399,16 @@ unsafe fn set_affinity_remote(pid: u32, hwnd: Hwnd, affinity: u32) -> Result<(),
       }
 
       let load_start = LoadLibraryW as *const () as *mut c_void;
-      if let Err(err) = run_remote_thread(process, load_start, remote) {
+      let load_code = match run_remote_thread(process, load_start, remote) {
+         Ok(code) => code,
+         Err(err) => {
+            cleanup(remote);
+            return Err(err);
+         }
+      };
+      if load_code == 0 {
          cleanup(remote);
-         return Err(err);
+         return Err((126, "The helper could not be loaded into the target process; the app may block injected libraries.".to_owned()));
       }
 
       let Some(remote_base) = find_remote_module(pid, &file) else {
